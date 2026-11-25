@@ -34,10 +34,12 @@ assert sum(len(d['route']) for d in data['drivers']) == 8075
 original = {d['number']: d for d in base['drivers']}
 for d in data['drivers']:
     number = d['number']
-    for stream in ('location', 'telemetry', 'intervals', 'laps', 'stints'):
+    assert 'location' not in d, (number, 'raw GPS is not bundled')
+    location = original[number]['location']
+    for stream in ('telemetry', 'intervals', 'laps', 'stints'):
         assert d[stream] == original[number][stream], (number, stream)
     for stream in ('location', 'telemetry', 'positions', 'intervals'):
-        rows = d[stream]
+        rows = location if stream == 'location' else d[stream]
         times = [r[0] for r in rows]
         assert times == sorted(times), (number, stream, 'order')
         coverage = d['coverage'][stream]
@@ -51,7 +53,7 @@ for d in data['drivers']:
     assert seeds and d['coverage']['positions']['historySeeded']
     assert d['positions'] == [seeds[-1]]+[r for r in events if 0 < r[0] <= 120], number
     if d['available']:
-        assert [r[0] for r in d['route']] == [r[0] for r in d['location']], number
+        assert [r[0] for r in d['route']] == [r[0] for r in location], number
         assert all(0 <= r[1] < 1 and r[2] >= 0 for r in d['route'])
         assert all(abs((b[1]-a[1]+.5) % 1-.5) < .025 for a, b in zip(d['route'], d['route'][1:])), number
     else:

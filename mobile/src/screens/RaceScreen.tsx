@@ -13,7 +13,7 @@ import { LiveDriver, RaceTitle, SceneReadout } from "@/components/race-live";
 import { MomentStrip } from "@/components/moments";
 
 export function RaceScreen() {
-  const { engine, track, state } = useReplay();
+  const { engine, track, state, facts } = useReplay();
   const { colors } = useTheme();
   const focused = useIsFocused();
   const { height, fontScale } = useWindowDimensions();
@@ -107,8 +107,8 @@ export function RaceScreen() {
         <LiveDriver />
         <Button onPress={() => router.navigate("/lab")}>Open telemetry</Button>
         <Label muted size={11}>
-          OpenF1 historical recording · 05:55–05:57 UTC. Sparse ranks and gaps
-          hold their last recorded event; no live feed is claimed.
+          OpenF1 historical session {facts.sessionKey} · {facts.date}{" "}
+          {facts.windowLabel}. Sparse ranks and gaps hold their last recorded event; no live feed is claimed.
         </Label>
       </View>
       <Rule />
@@ -134,8 +134,10 @@ export function RaceScreen() {
           placement, pit paths, elevation and car scale are illustrative, not
           surveyed. Overlapping projected positions share one car and a ×N count,
           not invented lanes or contact. Tap the count to switch driver; every
-          driver remains available in Timing and the picker. RIC, ALB and ZHO have stationary streams in this excerpt;
-          they are not animated or classified here as retired.
+          driver remains available in Timing and the picker.
+          {facts.unavailable.length
+            ? ` ${facts.unavailable.join(", ")} have stationary streams in this recording; they are not animated or classified here as retired.`
+            : ""}
         </Label>
       ) : null}
     </Screen>

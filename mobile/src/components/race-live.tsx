@@ -12,7 +12,7 @@ import { ageText, lapTime, numberText, teamColor } from "@/components/replay-for
  * playback tick cannot re-render (and stall behind) the whole view tree.
  */
 export function RaceTitle() {
-  const { engine, state } = useReplay();
+  const { engine, state, facts } = useReplay();
   const time = useReplayClock();
   const driver = engine.driverSnapshot(state.selected, time)?.driver;
   const battle = engine.battlePartner(time, state.selected);
@@ -31,7 +31,7 @@ export function RaceTitle() {
         {title}
       </Label>
       <Label mono muted size={13}>
-        LAP {raceLap ?? "—"} / 53
+        LAP {raceLap ?? "—"} / {facts.totalLaps ?? "—"}
       </Label>
     </View>
   );

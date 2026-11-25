@@ -200,7 +200,7 @@ function TransportClock() {
   );
 }
 function TransportStatus() {
-  const { data, state } = useReplay();
+  const { data, state, facts } = useReplay();
   const time = useReplayClock();
   const cursorDate = new Date(Date.parse(data.window.start) + time * 1000);
   const utc = Number.isFinite(cursorDate.getTime())
@@ -212,7 +212,7 @@ function TransportStatus() {
         {utc} UTC
       </Label>
       <Label mono size={11} muted>
-        17 moving · {state.playing ? "PLAYING" : "PAUSED"}
+        {facts.moving} moving · {state.playing ? "PLAYING" : "PAUSED"}
       </Label>
     </View>
   );
@@ -264,7 +264,7 @@ export function ReplayTransport({ status = true }: { status?: boolean }) {
   );
 }
 export function DriverChooser({ compare = false }: { compare?: boolean }) {
-  const { data, state, engine } = useReplay();
+  const { data, state, engine, facts } = useReplay();
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
   const current = data.drivers.find(
@@ -310,8 +310,8 @@ export function DriverChooser({ compare = false }: { compare?: boolean }) {
         close={() => setOpen(false)}
       >
         <Label muted size={13} style={{ marginBottom: 16 }}>
-          20 recorded streams · 17 eligible for movement. Stationary streams are
-          not retirement classifications.
+          {facts.total} recorded streams · {facts.moving} eligible for movement.
+          Stationary streams are not retirement classifications.
         </Label>
         {data.drivers.map((driver) => {
           const self = compare && driver.number === state.selected;

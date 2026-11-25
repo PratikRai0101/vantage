@@ -4,3 +4,4 @@ export { asOf, routeAt, lapAt, lastCompletedLap, snapshot, snapshotDriver, stand
 export { ReplayEngine } from './engine';
 export { closestBattle, battlePartner, freshInterval, INTERVAL_FRESH_SECONDS, type Battle } from './battles';
 export { deriveMoments, type Moment, type MomentKind } from './moments';
+export { sessionFacts, type SessionFacts } from './facts';

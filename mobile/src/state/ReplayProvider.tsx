@@ -1,6 +1,6 @@
-import { createContext, use, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, use, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { AppState } from 'react-native';
-import { ReplayEngine } from '../replay';
+import { ReplayEngine, sessionFacts } from '../replay';
 import { replayData, replayTrack } from './fixture';
 const Context = createContext<ReplayEngine | null>(null);
 
@@ -39,7 +39,8 @@ export function useReplay() {
   // `state.time` is the cursor as of the last structural change; live readouts
   // must subscribe to useReplayClock() instead of re-rendering the whole screen.
   const state=useSyncExternalStore(engine.subscribe,engine.getSnapshot,engine.getSnapshot);
-  return {engine,data:engine.data,track:replayTrack,state};
+  const facts=useMemo(()=>sessionFacts(engine.data),[engine]);
+  return {engine,data:engine.data,track:replayTrack,state,facts};
 }
 /** The display cursor (1Hz). Use in small readouts only, never whole screens. */
 export function useReplayClock() {

@@ -13,6 +13,7 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
+import { useReplay } from "@/state/ReplayProvider";
 import { useTheme } from "@/theme/ThemeContext";
 
 export function Label({
@@ -150,7 +151,7 @@ export function Screen({ children }: { children: React.ReactNode }) {
   );
 }
 export function Header({
-  title = "Suzuka",
+  title,
   subtitle = "Japanese Grand Prix",
   compact = false,
 }: {
@@ -159,6 +160,7 @@ export function Header({
   compact?: boolean;
 }) {
   const { colors } = useTheme();
+  const { facts } = useReplay();
   return (
     <View style={{ paddingBottom: compact ? 10 : 16, gap: compact ? 4 : 6 }}>
       <View style={[ui.row, { flexWrap: "wrap", gap: 8 }]}>
@@ -175,7 +177,7 @@ export function Header({
           }}
         >
           <Label size={11} mono>
-            2024 · HISTORICAL
+            {facts.year} · HISTORICAL
           </Label>
         </View>
       </View>
@@ -184,7 +186,7 @@ export function Header({
         size={compact ? 28 : 32}
         style={{ fontWeight: "600", letterSpacing: -1 }}
       >
-        {title}
+        {title ?? facts.circuit}
       </Label>
     </View>
   );

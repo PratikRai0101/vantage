@@ -80,7 +80,7 @@ function LabReadout() {
 }
 
 export function LabScreen() {
-  const { data, state } = useReplay();
+  const { data, state, facts } = useReplay();
   const code = (number: number) =>
     data.drivers.find((d) => d.number === number)?.code ?? "—";
   return (
@@ -111,7 +111,7 @@ export function LabScreen() {
           comparison.
         </Label>
         <Label muted size={11}>
-          Historical OpenF1 session 9496. Brake is On/Off, not pressure. No
+          Historical OpenF1 session {facts.sessionKey}. Brake is On/Off, not pressure. No
           fuel, battery or connected strategy estimate is provided.
         </Label>
       </View>

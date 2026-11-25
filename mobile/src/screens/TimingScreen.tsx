@@ -138,6 +138,7 @@ function TimingRows({ interval }: { interval: boolean }) {
 }
 
 export function TimingScreen() {
+  const { facts } = useReplay();
   const [interval, setInterval] = useState(false);
   return (
     <Screen>
@@ -169,17 +170,19 @@ export function TimingScreen() {
       <TimingRows interval={interval} />
       <View style={ui.section}>
         <Label muted size={11}>
-          20 drivers · select an eligible driver to view on Race
+          {facts.total} drivers · select an eligible driver to view on Race
         </Label>
         <Label muted size={13}>
           Ranks and intervals are sparse recorded events, not inferred from the
           miniature. Their source ages can differ from telemetry. Last lap means
           the most recent lap completed before this cursor.
         </Label>
-        <Label muted size={11}>
-          RIC / ALB / ZHO retain recorded rank history but have stationary
-          streams in this window. This is not a DNF classification.
-        </Label>
+        {facts.unavailable.length ? (
+          <Label muted size={11}>
+            {facts.unavailable.join(" / ")} retain recorded rank history but have
+            stationary streams in this window. This is not a DNF classification.
+          </Label>
+        ) : null}
       </View>
     </Screen>
   );

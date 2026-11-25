@@ -4,7 +4,7 @@ import Svg, { Line, Path, Text as SvgText } from "react-native-svg";
 import type { Driver } from "@/replay";
 import { useTheme } from "@/theme/ThemeContext";
 import { Label, ui } from "./race-ui";
-import { teamColor } from "./replay-format";
+import { traceColors } from "./trace-colors";
 
 // A causal step trace: hold a recorded sample, then jump at the next timestamp.
 // Gaps beyond the core's two-second telemetry freshness limit remain blank.
@@ -51,12 +51,16 @@ export function SpeedChart({
   time: number;
   seek: (time: number) => void;
 }) {
-  const { colors, brand } = useTheme();
+  const { colors } = useTheme();
   const [width, setWidth] = useState(0);
   const pathA = useMemo(() => speedPath(first, duration), [first, duration]);
   const pathB = useMemo(() => speedPath(second, duration), [second, duration]);
-  const firstColor = teamColor(first?.color, brand.primary);
-  const secondColor = brand.primary;
+  const [firstColor, secondColor] = traceColors(
+    first?.color,
+    second?.color,
+    colors.background,
+    colors.text,
+  );
   return (
     <View style={{ gap: 12 }}>
       <View style={[ui.row, { flexWrap: "wrap", gap: 12 }]}>

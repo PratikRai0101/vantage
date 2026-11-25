@@ -1,177 +1,190 @@
-import React, { useMemo, useState } from "react";
-import { Pressable, View } from "react-native";
-import Svg, { Line, Path, Text as SvgText } from "react-native-svg";
+import React, { useMemo, useRef, useState } from "react";
+import { View } from "react-native";
+import Svg, { Line, Path } from "react-native-svg";
 import type { Driver } from "@/replay";
 import { useTheme } from "@/theme/ThemeContext";
 import { Label, ui } from "./race-ui";
+import { selectionHaptic } from "./haptics";
 import { traceColors } from "./trace-colors";
+import { CHANNELS, tracePath } from "./trace-path";
 
-// A causal step trace: hold a recorded sample, then jump at the next timestamp.
-// Gaps beyond the core's two-second telemetry freshness limit remain blank.
-export function speedPath(
-  driver: Driver | undefined,
-  duration: number,
-): string {
-  if (!driver?.available || duration <= 0) return "";
-  const x = (time: number) =>
-    ((Math.max(0, Math.min(duration, time)) / duration) * 320).toFixed(2);
-  const y = (speed: number) => (174 - (speed / 400) * 160).toFixed(2);
-  let path = "";
-  let previousEnd = -Infinity;
-  for (let index = 0; index < driver.telemetry.length; index++) {
-    const [time, speed] = driver.telemetry.at(index)!;
-    const next = driver.telemetry.at(index + 1)?.[0] ?? duration;
-    const start = Math.max(0, time);
-    const end = Math.min(duration, next, time + 2);
-    if (
-      speed == null ||
-      !Number.isFinite(speed) ||
-      speed < 0 ||
-      speed > 400 ||
-      end <= start
-    ) {
-      previousEnd = -Infinity;
-      continue;
-    }
-    path += `${previousEnd === start ? "L" : "M"}${x(start)},${y(speed)}H${x(end)}`;
-    previousEnd = end;
-  }
-  return path;
+/** One driver's recorded span and how its times fall on the shared axis. */
+export type TraceSource = Readonly<{
+  driver: Driver | undefined;
+  from: number;
+  to: number;
+  project: (time: number) => number | null;
+}>;
+
+/** Paths only change with the pair or the span; the cursor never rebuilds them. */
+function useTracePaths(source: TraceSource | null, width: number) {
+  return useMemo(
+    () =>
+      CHANNELS.map((channel) =>
+        source
+          ? tracePath(
+              source.driver,
+              channel,
+              source.from,
+              source.to,
+              source.project,
+              width,
+            )
+          : "",
+      ),
+    [source, width],
+  );
 }
-export function SpeedChart({
+
+export function TelemetryChart({
   first,
   second,
-  duration,
-  time,
-  seek,
+  firstDriver,
+  secondDriver,
+  cursor,
+  ticks,
+  label,
+  onScrub,
+  onNudge,
 }: {
-  first?: Driver;
-  second?: Driver;
-  duration: number;
-  time: number;
-  seek: (time: number) => void;
+  first: TraceSource | null;
+  second: TraceSource | null;
+  firstDriver: Driver | undefined;
+  secondDriver: Driver | undefined;
+  /** Share of the axis, or null when the cursor is not on it. */
+  cursor: number | null;
+  ticks: readonly [string, string, string];
+  label: string;
+  onScrub: (share: number) => void;
+  onNudge: (direction: 1 | -1) => void;
 }) {
   const { colors } = useTheme();
   const [width, setWidth] = useState(0);
-  const pathA = useMemo(() => speedPath(first, duration), [first, duration]);
-  const pathB = useMemo(() => speedPath(second, duration), [second, duration]);
+  const measured = useRef(0);
+  const pathsA = useTracePaths(first, width);
+  const pathsB = useTracePaths(second, width);
   const [firstColor, secondColor] = traceColors(
-    first?.color,
-    second?.color,
+    firstDriver?.color,
+    secondDriver?.color,
     colors.background,
     colors.text,
   );
+  const scrub = (x: number) => {
+    if (measured.current > 0)
+      onScrub(Math.max(0, Math.min(1, x / measured.current)));
+  };
   return (
     <View style={{ gap: 12 }}>
-      <View style={[ui.row, { flexWrap: "wrap", gap: 12 }]}>
+      <View style={[ui.row, { justifyContent: "flex-start", gap: 16 }]}>
         <Label mono size={13} style={{ color: firstColor }}>
-          ━ {first?.code ?? "—"}
+          ━ {firstDriver?.code ?? "—"}
         </Label>
         <Label mono size={13} style={{ color: secondColor }}>
-          ┄ {second?.code ?? "—"}
-        </Label>
-        <Label mono muted size={11}>
-          SPEED · KM/H
+          ┄ {secondDriver?.code ?? "—"}
         </Label>
       </View>
-      <Pressable
-        accessibilityRole="image"
-        accessibilityLabel={`Recorded speed comparison for ${first?.name} and ${second?.name}. Cursor ${time.toFixed(1)} seconds. Use replay slider to adjust time.`}
-        onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
-        onPress={(event) => {
-          if (width > 0)
-            seek(
-              Math.max(
-                0,
-                Math.min(
-                  duration,
-                  (event.nativeEvent.locationX / width) * duration,
-                ),
-              ),
-            );
+      <View
+        accessible
+        accessibilityRole="adjustable"
+        accessibilityLabel={label}
+        accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
+        onAccessibilityAction={(event) =>
+          onNudge(event.nativeEvent.actionName === "increment" ? 1 : -1)
+        }
+        onLayout={(event) => {
+          measured.current = event.nativeEvent.layout.width;
+          setWidth(event.nativeEvent.layout.width);
         }}
-        style={{ height: 222 }}
+        onStartShouldSetResponder={() => true}
+        onMoveShouldSetResponder={() => true}
+        // Once scrubbing, a slightly diagonal drag must not become a page scroll.
+        onResponderTerminationRequest={() => false}
+        onResponderGrant={(event) => {
+          selectionHaptic();
+          scrub(event.nativeEvent.locationX);
+        }}
+        onResponderMove={(event) => scrub(event.nativeEvent.locationX)}
+        style={{ gap: 10 }}
       >
-        <Svg
-          width="100%"
-          height={222}
-          viewBox="0 0 320 222"
-          preserveAspectRatio="none"
-          accessible={false}
-        >
-          {[14, 94, 174].map((y, index) => (
-            <React.Fragment key={y}>
-              <Line
-                x1={0}
-                y1={y}
-                x2={320}
-                y2={y}
-                stroke={colors.separator}
-                strokeWidth={0.7}
-              />
-              <SvgText
-                x={2}
-                y={y - 3}
-                fill={colors.secondaryText}
-                fontSize={11}
-                fontFamily="PlexMono"
+        {CHANNELS.map((channel, index) => (
+          <View key={channel.key} pointerEvents="none">
+            <Label mono muted size={11} style={{ marginBottom: 4 }}>
+              {channel.title}
+            </Label>
+            <View style={{ height: channel.height }}>
+              <Svg
+                width="100%"
+                height={channel.height}
+                style={{ overflow: "visible" }}
+                accessible={false}
               >
-                {400 - index * 200}
-              </SvgText>
-            </React.Fragment>
-          ))}
-          <Path
-            d={pathB}
-            fill="none"
-            stroke={secondColor}
-            strokeWidth={1.5}
-            strokeDasharray="5 3"
+                {[0, channel.height].map((y) => (
+                  <Line
+                    key={y}
+                    x1={0}
+                    x2={width}
+                    y1={y}
+                    y2={y}
+                    stroke={colors.separator}
+                    strokeWidth={0.7}
+                  />
+                ))}
+                <Path
+                  d={pathsB[index]}
+                  fill="none"
+                  stroke={secondColor}
+                  strokeWidth={1.5}
+                  strokeDasharray="5 3"
+                />
+                <Path
+                  d={pathsA[index]}
+                  fill="none"
+                  stroke={firstColor}
+                  strokeWidth={2}
+                />
+              </Svg>
+              {channel.marks.map((mark) => (
+                <Label
+                  key={mark}
+                  mono
+                  muted
+                  size={10}
+                  style={{
+                    position: "absolute",
+                    right: 0,
+                    top: Math.min(
+                      channel.height - 13,
+                      (1 - mark / channel.maximum) * channel.height,
+                    ),
+                  }}
+                >
+                  {mark}
+                </Label>
+              ))}
+            </View>
+          </View>
+        ))}
+        {cursor === null ? null : (
+          <View
+            pointerEvents="none"
+            style={{
+              position: "absolute",
+              top: 18,
+              bottom: 0,
+              left: cursor * width - 0.5,
+              width: 1,
+              backgroundColor: colors.text,
+            }}
           />
-          <Path d={pathA} fill="none" stroke={firstColor} strokeWidth={2} />
-          <Line
-            x1={(time / duration) * 320}
-            x2={(time / duration) * 320}
-            y1={8}
-            y2={182}
-            stroke={colors.text}
-            strokeWidth={1}
-            strokeDasharray="3 3"
-          />
-          <SvgText
-            x={0}
-            y={208}
-            fill={colors.secondaryText}
-            fontSize={11}
-            fontFamily="PlexMono"
-          >
-            00:00
-          </SvgText>
-          <SvgText
-            x={160}
-            y={208}
-            textAnchor="middle"
-            fill={colors.secondaryText}
-            fontSize={11}
-            fontFamily="PlexMono"
-          >
-            01:00
-          </SvgText>
-          <SvgText
-            x={320}
-            y={208}
-            textAnchor="end"
-            fill={colors.secondaryText}
-            fontSize={11}
-            fontFamily="PlexMono"
-          >
-            02:00
-          </SvgText>
-        </Svg>
-      </Pressable>
-      <Label muted size={11}>
-        Full 120-second recording · tap to seek, or use the accessible replay
-        slider. Dashed trace is the comparison driver.
-      </Label>
+        )}
+      </View>
+      <View style={ui.row}>
+        {ticks.map((tick) => (
+          <Label key={tick} mono muted size={11}>
+            {tick}
+          </Label>
+        ))}
+      </View>
     </View>
   );
 }

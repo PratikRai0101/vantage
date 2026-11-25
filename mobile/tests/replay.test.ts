@@ -14,7 +14,8 @@ const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-8, `${a} !
 test('Battle query selection is an explicit dependency at an unchanged paused cursor',()=>{
   const e=new ReplayEngine(data);e.seek(78.5);
   assert.equal(e.battlePartner(78.5,18)?.code,'HUL');
-  assert.equal(e.battlePartner(78.5,27)?.code,'TSU');
+  // Both cars of the closest recorded pair frame each other, from either side.
+  assert.equal(e.battlePartner(78.5,27)?.code,'STR');
   assert.equal(e.getTime(),78.5);
   for(const selected of data.drivers.filter(d=>d.available))assert.notEqual(e.battlePartner(78.5,selected.number)?.number,selected.number);
 });
@@ -149,9 +150,10 @@ test('seek clamps and pauses; NaN, infinities, negative deltas and invalid speed
 });
 test('selection and comparison remain eligible/distinct in both directions without touching clock', () => {
   const e = new ReplayEngine(data); e.seek(17.5); e.playPause();
-  const first = e.getSnapshot(); assert.equal(first.selected, 4); assert.equal(first.compare, 1);
+  const first = e.getSnapshot(); assert.equal(first.selected, 81); assert.equal(first.compare, 20);
   for (const n of [-1, 3, 23, 24, NaN, 999]) { e.selectDriver(n); e.setCompare(n); }
-  e.setCompare(4); assert.equal(e.getSnapshot(), first);
+  e.setCompare(81); assert.equal(e.getSnapshot(), first);
+  e.selectDriver(4); e.setCompare(1);
   e.selectDriver(1); assert.equal(e.getSnapshot().selected, 1); assert.notEqual(e.getSnapshot().compare, 1);
   e.setCompare(4); assert.equal(e.getSnapshot().compare, 4); e.setCompare(1); assert.equal(e.getSnapshot().compare, 4);
   assert.equal(e.getTime(), 17.5); assert.equal(e.getSnapshot().playing, true);
@@ -163,8 +165,6 @@ test('speed and cameras are independent; driver, standings and battle derive fro
   e.playPause(); e.step(.1); near(e.getTime(), 50.2);
   assert.deepEqual(e.driverSnapshot(4), snapshotDriver(data, 4, e.getTime()));
   assert.deepEqual(e.standings(), standings(data, e.getTime()));
-  const mine = e.driverSnapshot(e.getSnapshot().selected)!;
-  assert.equal(e.battlePartner()?.number, e.standings().find(s => s.driver.available && s.position === mine.position! - 1)?.driver.number);
   e.selectDriver(1); assert.equal(e.battlePartner()?.number, e.standings().find(s => s.position === 2)?.driver.number);
 });
 test('playback ticks only move the display clock; controls and end flush immediately', () => {

@@ -1,5 +1,6 @@
 import type { CameraMode, Driver, ReplayDataset, ReplayState } from './models';
 import { snapshotDriver, standings as sampleStandings } from './sampling';
+import { battlePartner, closestBattle, type Battle } from './battles';
 
 /**
  * React display-clock cadence in accepted frame time. The native scene never uses this.
@@ -30,8 +31,10 @@ export class ReplayEngine {
     this.data = data;
     const eligible = data.drivers.filter(d => d.available);
     if (eligible.length < 2) throw new TypeError('Replay requires two eligible drivers for distinct comparison');
-    const selected = eligible.find(d => d.number === 4) ?? eligible[0];
-    const compare = eligible.find(d => d.number === 1 && d.number !== selected.number) ?? eligible.find(d => d.number !== selected.number)!;
+    // Open on the closest recorded fight rather than a fixed driver.
+    const battle = closestBattle(data, 0);
+    const selected = battle?.chaser ?? eligible[0];
+    const compare = battle?.ahead ?? eligible.find(d => d.number !== selected.number)!;
     this.state = Object.freeze({ time: 0, playing: false, speed: 1, selected: selected.number, compare: compare.number, camera: 'overview' });
   }
   // Bound callbacks can be passed directly to useSyncExternalStore.
@@ -101,9 +104,7 @@ export class ReplayEngine {
   // React/compiler callers must pass selection explicitly: engine identity and
   // paused time alone do not capture a mutable selected-driver dependency.
   battlePartner(time = this.time, selected = this.state.selected): Driver | undefined {
-    const mine = this.driverSnapshot(selected, time);
-    const others = this.standings(time).filter(s => s.driver.available && s.driver.number !== selected);
-    const target = mine?.position === 1 ? 2 : mine?.position == null ? null : mine.position - 1;
-    return (others.find(s => target !== null && s.position === target) ?? others[0])?.driver;
+    return battlePartner(this.data, selected, time);
   }
+  closestBattle(time = this.time): Battle | null { return closestBattle(this.data, time); }
 }

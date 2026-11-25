@@ -40,3 +40,8 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 mobile/pipeline/assets/
+
+# Local agent/workspace state
+/.claude/
+/.codex/
+/.orka/

@@ -1,6 +1,7 @@
 import type { CameraMode, Driver, ReplayDataset, ReplayState } from './models';
 import { snapshotDriver, standings as sampleStandings } from './sampling';
 import { battlePartner, closestBattle, type Battle } from './battles';
+import { deriveMoments, type Moment } from './moments';
 
 /**
  * React display-clock cadence in accepted frame time. The native scene never uses this.
@@ -20,6 +21,7 @@ export const CLOCK_PUBLISH_SECONDS = 1;
  */
 export class ReplayEngine {
   readonly data: ReplayDataset;
+  readonly moments: readonly Moment[];
   private state: ReplayState;
   private time = 0;
   private clockTime = 0;
@@ -29,6 +31,7 @@ export class ReplayEngine {
 
   constructor(data: ReplayDataset) {
     this.data = data;
+    this.moments = deriveMoments(data);
     const eligible = data.drivers.filter(d => d.available);
     if (eligible.length < 2) throw new TypeError('Replay requires two eligible drivers for distinct comparison');
     // Open on the closest recorded fight rather than a fixed driver.
@@ -74,6 +77,13 @@ export class ReplayEngine {
     this.time = Math.min(this.data.window.duration, Math.max(0, t));
     this.publish({ playing: false });
   }
+  /** One publish: a moment is a cursor, a pair and the camera that shows both. */
+  jumpTo(moment: Moment): void {
+    if (!this.eligible(moment.selected) || !this.eligible(moment.compare) || moment.selected === moment.compare) return;
+    this.time = Math.min(this.data.window.duration, Math.max(0, moment.seek));
+    this.publish({ playing: false, selected: moment.selected, compare: moment.compare, camera: 'battle' });
+  }
+  nextMoment(time = this.time): Moment | undefined { return this.moments.find(moment => moment.seek > time + .05); }
   setSpeed(speed: number): void {
     if (!Number.isFinite(speed) || speed <= 0) return;
     this.publish({ speed });

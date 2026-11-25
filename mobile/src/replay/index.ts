@@ -3,3 +3,4 @@ export { parseReplayDataset, parseTrackData } from './validation';
 export { asOf, routeAt, lapAt, lastCompletedLap, snapshot, snapshotDriver, standings, formatTime, formatClock, formatGap } from './sampling';
 export { ReplayEngine } from './engine';
 export { closestBattle, battlePartner, freshInterval, INTERVAL_FRESH_SECONDS, type Battle } from './battles';
+export { deriveMoments, type Moment, type MomentKind } from './moments';

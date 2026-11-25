@@ -18,7 +18,7 @@ export function Header({
     <View
       style={[
         ui.row,
-        { paddingBottom: compact ? 10 : 16, gap: 12, alignItems: "flex-end" },
+        { paddingBottom: compact ? 10 : 16, gap: 12, alignItems: "center" },
       ]}
     >
       <View style={{ flexShrink: 1, gap: compact ? 4 : 6 }}>

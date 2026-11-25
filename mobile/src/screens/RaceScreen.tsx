@@ -1,7 +1,7 @@
 import React, { useCallback, useState } from "react";
 import { Pressable, View, useWindowDimensions } from "react-native";
 import { router, useIsFocused } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { initialWindowMetrics, useSafeAreaInsets } from "react-native-safe-area-context";
 import { NativeRaceScene } from "@/scene";
 import { useReplay } from "@/state/ReplayProvider";
 import { useTheme } from "@/theme/ThemeContext";
@@ -26,14 +26,16 @@ export function RaceScreen() {
   const handleReady = useCallback(() => setError(null), []);
   const handleError = useCallback((cause: Error) => setError(cause.message), []);
   // Everything needed to watch and navigate sits above the floating tab bar.
+  // The tab bar's inset arrives after first layout; start from the window's so the scene does not jump.
+  const bottom = Math.max(insets.bottom, initialWindowMetrics?.insets.bottom ?? 0);
   const sceneHeight = Math.max(
     180,
     Math.min(
       420,
       height -
         insets.top -
-        insets.bottom -
-        394 -
+        bottom -
+        350 -
         Math.max(0, fontScale - 1) * 120,
     ),
   );

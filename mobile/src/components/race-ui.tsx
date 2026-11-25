@@ -186,11 +186,6 @@ export function Header({
       >
         {title}
       </Label>
-      {compact ? null : (
-        <Label size={11} mono muted>
-          OPENF1 9496 · 7 APR · 120-SECOND EXCERPT
-        </Label>
-      )}
     </View>
   );
 }

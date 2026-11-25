@@ -37,6 +37,48 @@ export function RaceTitle() {
   );
 }
 
+/** Selected-driver summary drawn over the scene, so it is never below the fold. */
+export function SceneReadout() {
+  const { engine, state } = useReplay();
+  const time = useReplayClock();
+  const { colors } = useTheme();
+  const selected = engine.driverSnapshot(state.selected, time);
+  const driver = selected?.driver;
+  return (
+    <View
+      pointerEvents="none"
+      style={{
+        position: "absolute",
+        left: 20,
+        bottom: 10,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 10,
+        paddingVertical: 6,
+        paddingHorizontal: 10,
+        borderRadius: 8,
+        borderLeftWidth: 3,
+        borderLeftColor: teamColor(driver?.color, colors.link),
+        backgroundColor: colors.background,
+      }}
+    >
+      <Label mono size={15}>
+        P{selected?.position ?? "—"} {driver?.code ?? "—"}
+      </Label>
+      <Label mono size={15}>
+        {numberText(selected?.speed)}
+        <Label mono muted size={11}>
+          {" "}
+          km/h
+        </Label>
+      </Label>
+      <Label mono muted size={13}>
+        G{numberText(selected?.gear)}
+      </Label>
+    </View>
+  );
+}
+
 export function LiveDriver() {
   const { engine, state } = useReplay();
   const time = useReplayClock();

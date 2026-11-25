@@ -1,4 +1,5 @@
-export type { ReplayDataset, TrackData, ReplayState, Driver, DriverSnapshot, CameraMode, RoutePosition, Series, TelemetrySample, RouteSample, PositionEvent, IntervalEvent, GapValue, Lap, Stint, StreamCoverage, JsonValue, JsonObject } from './models';
+export type { ReplayDataset, TrackData, ReplayState, Driver, DriverSnapshot, CameraMode, RoutePosition, Series, TelemetrySample, RouteSample, PositionEvent, IntervalEvent, GapValue, Lap, Stint, SessionEvent, TimeSpan, StreamCoverage, JsonValue, JsonObject } from './models';
+export { parseRaceFile } from './binary';
 export { parseReplayDataset, parseTrackData } from './validation';
 export { asOf, routeAt, lapAt, lastCompletedLap, snapshot, snapshotDriver, standings, formatTime, formatClock, formatGap } from './sampling';
 export { ReplayEngine } from './engine';

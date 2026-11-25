@@ -16,6 +16,12 @@ function rows(v: unknown, p: string, width: number, cell: (v: unknown, i: number
     for (let j = 1; j < width; j++) cell(r[j], j, `${p}[${i}][${j}]`);
   }
 }
+function spans(v: unknown, p: string) {
+  rows(v, p, 2, (end, _, p) => finite(end, p));
+  for (const [start, end] of v as [number, number][]) if (end < start) fail(`${p}: reversed span`);
+}
+/** A columnar series (see binary.ts) already checked its own cells; plain rows are checked here. */
+const isRows = (v: unknown) => Array.isArray(v) || !v || typeof (v as Obj).at !== 'function';
 // Parsed objects retain provenance/coverage and all source metadata, without normalization.
 function freeze<T>(value: T): T {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
@@ -43,8 +49,8 @@ export function parseReplayDataset(value: unknown): ReplayDataset {
     if (x.color !== null && !/^#[0-9a-f]{6}$/i.test(x.color as string)) fail(`${p}.color`);
     if (!['moving', 'stationary_or_stale', 'missing_location', 'missing_telemetry'].includes(x.motionStatus as string)) fail(`${p}.motionStatus`);
     if (x.available || x.routeRepresentation !== undefined) text(x.routeRepresentation, `${p}.routeRepresentation`);
-    rows(x.telemetry, `${p}.telemetry`, 6, (v, j, p) => { numeric(v, p, true); if (j === 3 && v !== null && v !== 0 && v !== 1) fail(p); });
-    rows(x.route, `${p}.route`, 3, (v, j, p) => { finite(v, p); if ((j === 1 && (v < 0 || v >= 1)) || (j === 2 && v < 0)) fail(p); });
+    if (isRows(x.telemetry)) rows(x.telemetry, `${p}.telemetry`, 6, (v, j, p) => { numeric(v, p, true); if (j === 3 && v !== null && v !== 0 && v !== 1) fail(p); });
+    if (isRows(x.route)) rows(x.route, `${p}.route`, 3, (v, j, p) => { finite(v, p); if ((j === 1 && (v < 0 || v >= 1)) || (j === 2 && v < 0)) fail(p); });
     if (!x.available && (x.route as unknown[]).length) fail(`${p}.unavailable route`);
     rows(x.positions, `${p}.positions`, 2, (v, _, p) => { integer(v, p); if (v === 0) fail(p); });
     rows(x.intervals, `${p}.intervals`, 3, (v, _, p) => { if (v !== null && typeof v !== 'string') finite(v, p); });
@@ -56,6 +62,8 @@ export function parseReplayDataset(value: unknown): ReplayDataset {
       const s = object(value, `${p}.stint`); for (const key of ['number', 'lapStart', 'lapEnd', 'tyreAgeAtStart']) integer(s[key], `${p}.stint.${key}`, true);
       text(s.compound, `${p}.stint.compound`, true);
     }
+    if (x.pits !== undefined) spans(x.pits, `${p}.pits`);
+    if (x.parkedAfter !== undefined) finite(x.parkedAfter, `${p}.parkedAfter`);
     const coverage = object(x.coverage, `${p}.coverage`);
     for (const key of ['location', 'telemetry', 'positions', 'intervals']) {
       const c = object(coverage[key], `${p}.coverage.${key}`);
@@ -64,6 +72,10 @@ export function parseReplayDataset(value: unknown): ReplayDataset {
       // Raw GPS stays in the pipeline; only its coverage ships with the projected route.
       if (key !== 'location' && c.count !== (x[key] as unknown[]).length) fail(`${p}.coverage.${key}.count mismatch`);
     }
+  }
+  if (d.suspensions !== undefined) spans(d.suspensions, 'suspensions');
+  if (d.events !== undefined) for (const [i, value] of array(d.events, 'events').entries()) {
+    const e = object(value, `events[${i}]`); finite(e.time, `events[${i}].time`); text(e.title, `events[${i}].title`); text(e.detail, `events[${i}].detail`);
   }
   const s = object(d.summary, 'summary'); if (s.driverCount !== drivers.length) fail('summary.driverCount');
   for (const [key, expected] of [['availableDrivers', available], ['unavailableDrivers', unavailable]] as const) {

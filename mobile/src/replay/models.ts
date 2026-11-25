@@ -12,12 +12,17 @@ export type GapValue = number | string | null;
 export type IntervalEvent = readonly [time: number, gapToLeader: GapValue, interval: GapValue];
 export type Lap = Readonly<{ start: number | null; number: number | null; duration: number | null }>;
 export type Stint = Readonly<{ number: number | null; lapStart: number | null; lapEnd: number | null; compound: string | null; tyreAgeAtStart: number | null }>;
+/** Race control or the recorded field moving off. Never inferred from the scene. */
+export type SessionEvent = Readonly<{ time: number; title: string; detail: string }>;
+export type TimeSpan = readonly [start: number, end: number];
 export type StreamCoverage = Readonly<{ count: number; inWindowCount: number; first: number | null; last: number | null; maxSampleGapSeconds?: number | null; gapsOver2Seconds?: number; leadingGapSeconds?: number; trailingGapSeconds?: number; distinctCoordinatesInWindow?: number; speedRangeInWindow?: readonly (number | null)[]; historySeeded?: boolean }>;
 export type Driver = Readonly<{
   number: number; code: string | null; name: string | null; team: string | null; color: string | null;
   available: boolean; motionStatus: 'moving' | 'stationary_or_stale' | 'missing_location' | 'missing_telemetry'; unavailableReason: string | null;
   telemetry: Series<TelemetrySample>; route: Series<RouteSample>;
   positions: readonly PositionEvent[]; intervals: readonly IntervalEvent[]; laps: readonly Lap[]; stints: readonly Stint[];
+  /** Recorded pit-lane visits, and the last movement of a car that stopped before the window ends. */
+  pits?: readonly TimeSpan[]; parkedAfter?: number;
   coverage: Readonly<{ location: StreamCoverage; telemetry: StreamCoverage; positions: StreamCoverage; intervals: StreamCoverage }>;
   routeRepresentation?: string;
 }>;
@@ -25,6 +30,7 @@ export type ReplayDataset = Readonly<{
   schemaVersion: 1; session: JsonObject;
   window: Readonly<{ start: string; end: string; duration: number; samplePaddingSeconds: number; eventPaddingSeconds: number; positionSeed: string }>;
   drivers: readonly Driver[];
+  events?: readonly SessionEvent[]; suspensions?: readonly TimeSpan[];
   summary: Readonly<{ driverCount: number; availableDrivers: readonly number[]; unavailableDrivers: readonly number[]; rawCounts: Readonly<Record<string, number>>; sampleCounts: Readonly<Record<string, number>>; [key: string]: JsonValue }>;
   provenance: JsonObject; calibration: JsonObject;
 }>;

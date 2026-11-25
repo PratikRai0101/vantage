@@ -2,7 +2,6 @@ import React from "react";
 import { View } from "react-native";
 import { useReplay, useReplayClock } from "@/state/ReplayProvider";
 import {
-  Header,
   Label,
   MetricRow,
   Rule,
@@ -10,6 +9,7 @@ import {
   ui,
 } from "@/components/race-ui";
 import { DriverChooser, ReplayTransport } from "@/components/replay-controls";
+import { Header } from "@/components/header";
 import { SpeedChart } from "@/components/speed-chart";
 import { ageText, brakeText, numberText } from "@/components/replay-format";
 

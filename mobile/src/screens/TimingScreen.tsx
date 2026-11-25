@@ -1,10 +1,11 @@
-import React, { memo, useState } from "react";
+import React, { memo, useCallback, useState } from "react";
 import { Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { useReplay, useReplayClock } from "@/state/ReplayProvider";
 import { useTheme } from "@/theme/ThemeContext";
-import { formatGap, lastCompletedLap, type DriverSnapshot } from "@/replay";
-import { Button, Header, Label, Screen, ui } from "@/components/race-ui";
+import { formatClock, formatGap, lastCompletedLap, type DriverSnapshot } from "@/replay";
+import { Button, Label, Screen, ui } from "@/components/race-ui";
+import { Header } from "@/components/header";
 import { selectionHaptic } from "@/components/haptics";
 import { ReplayTransport } from "@/components/replay-controls";
 import { ageText, lapTime, teamColor } from "@/components/replay-format";
@@ -16,6 +17,7 @@ type RowProps = {
   name: string;
   color: string | null;
   available: boolean;
+  status: string;
   selected: boolean;
   gapLabel: string;
   gapAge: string;
@@ -66,7 +68,7 @@ const TimingRow = memo(function TimingRow(row: RowProps) {
             {row.code}
           </Label>
           <Label muted size={11}>
-            {row.available ? row.name : "Stationary / unavailable"}
+            {row.status}
           </Label>
         </View>
         <View style={{ alignItems: "flex-end", flexShrink: 1 }}>
@@ -109,11 +111,14 @@ function intervalLabel({ gap, position }: DriverSnapshot): string {
 function TimingRows({ interval }: { interval: boolean }) {
   const { engine, state } = useReplay();
   const time = useReplayClock();
-  const [select] = useState(() => (number: number) => {
-    engine.selectDriver(number);
-    selectionHaptic();
-    router.navigate("/");
-  });
+  const select = useCallback(
+    (number: number) => {
+      engine.selectDriver(number);
+      selectionHaptic();
+      router.navigate("/");
+    },
+    [engine],
+  );
   // Core owns recorded rank ordering. Never derive rank from scene coordinates.
   return engine.standings(time).map((item) => {
     const { driver, gap } = item;
@@ -126,6 +131,13 @@ function TimingRows({ interval }: { interval: boolean }) {
         name={driver.name ?? "—"}
         color={driver.color}
         available={driver.available}
+        status={
+          !driver.available
+            ? "Stationary / unavailable"
+            : driver.parkedAfter !== undefined && time > driver.parkedAfter
+              ? `No movement after ${formatClock(driver.parkedAfter)}`
+              : (driver.name ?? "—")
+        }
         selected={driver.number === state.selected}
         gapLabel={interval ? intervalLabel(item) : formatGap(gap, item.position)}
         gapAge={gap ? ageText(time - gap[0]) : "No gap event"}

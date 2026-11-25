@@ -1,7 +1,6 @@
-import { Asset } from 'expo-asset';
-import { File } from 'expo-file-system';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { readBundledAsset } from '../state/bundled-asset';
 import type { ReplayEngine, TrackData } from '../replay';
 import { cameraFrustum, cameraGoal, constrainOrbit, overviewGoal, routeHeading, routePoint, type CameraGoal } from './math';
 import { carContactShadow, disposeTree, driverLabel, driverTether, fieldMarker, selectionRing } from './objects';
@@ -17,11 +16,7 @@ async function loadWorld() {
   if (typeof TextDecoder === 'undefined') throw new Error('This runtime has no TextDecoder; native GLB decoding is unavailable.');
   // Metro requires a literal require to include this binary in the offline bundle.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const asset = Asset.fromModule(require('../../assets/models/suzuka-world.glb'));
-  await asset.downloadAsync();
-  if (!asset.localUri) throw new Error('Bundled Suzuka GLB has no local file URI.');
-  const bytes = await new File(asset.localUri).bytes();
-  const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+  const buffer = await readBundledAsset(require('../../assets/models/suzuka-world.glb'));
   // The approved GLB is embedded, untextured and extension-free. Reject replacements
   // requiring remote requests or DOM image loading before handing them to GLTFLoader.
   const view = new DataView(buffer);

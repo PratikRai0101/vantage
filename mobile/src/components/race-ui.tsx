@@ -13,7 +13,6 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
-import { useReplay } from "@/state/ReplayProvider";
 import { useTheme } from "@/theme/ThemeContext";
 
 export function Label({
@@ -148,47 +147,6 @@ export function Screen({ children }: { children: React.ReactNode }) {
         {children}
       </ScrollView>
     </SafeAreaView>
-  );
-}
-export function Header({
-  title,
-  subtitle = "Japanese Grand Prix",
-  compact = false,
-}: {
-  title?: string;
-  subtitle?: string;
-  compact?: boolean;
-}) {
-  const { colors } = useTheme();
-  const { facts } = useReplay();
-  return (
-    <View style={{ paddingBottom: compact ? 10 : 16, gap: compact ? 4 : 6 }}>
-      <View style={[ui.row, { flexWrap: "wrap", gap: 8 }]}>
-        <Label size={13} muted>
-          {subtitle}
-        </Label>
-        <View
-          style={{
-            borderWidth: StyleSheet.hairlineWidth,
-            borderColor: colors.separator,
-            paddingHorizontal: 8,
-            paddingVertical: 4,
-            borderRadius: 8,
-          }}
-        >
-          <Label size={11} mono>
-            {facts.year} · HISTORICAL
-          </Label>
-        </View>
-      </View>
-      <Label
-        accessibilityRole="header"
-        size={compact ? 28 : 32}
-        style={{ fontWeight: "600", letterSpacing: -1 }}
-      >
-        {title ?? facts.circuit}
-      </Label>
-    </View>
   );
 }
 export function Rule() {

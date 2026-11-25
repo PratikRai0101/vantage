@@ -83,6 +83,11 @@ export class ReplayEngine {
     this.time = Math.min(this.data.window.duration, Math.max(0, moment.seek));
     this.publish({ playing: false, selected: moment.selected, compare: moment.compare, camera: 'battle' });
   }
+  /** Frame a pair that is fighting now. Unlike a seek, this leaves the clock running. */
+  focusBattle(battle: Battle): void {
+    if (!this.eligible(battle.chaser.number) || !this.eligible(battle.ahead.number)) return;
+    this.publish({ selected: battle.chaser.number, compare: battle.ahead.number, camera: 'battle' });
+  }
   nextMoment(time = this.time): Moment | undefined { return this.moments.find(moment => moment.seek > time + .05); }
   setSpeed(speed: number): void {
     if (!Number.isFinite(speed) || speed <= 0) return;

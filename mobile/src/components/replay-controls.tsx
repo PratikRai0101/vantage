@@ -6,15 +6,13 @@ import {
   ScrollView,
   View,
 } from "react-native";
-import * as Haptics from "expo-haptics";
 import { useReplay, useReplayClock } from "@/state/ReplayProvider";
 import { useTheme } from "@/theme/ThemeContext";
 import { formatClock, type Driver } from "@/replay";
 import { Button, Icon, Label, Rule, ui } from "./race-ui";
+import { selectionHaptic } from "./haptics";
+import { MomentTicks } from "./moments";
 
-export function selectionHaptic() {
-  void Haptics.selectionAsync().catch(() => {});
-}
 function Sheet({
   title,
   visible,
@@ -144,6 +142,7 @@ function Scrubber({
       onResponderMove={(event) => seek(event.nativeEvent.locationX)}
       style={{ height: 44, justifyContent: "center" }}
     >
+      <MomentTicks width={trackWidth} />
       <View
         style={{
           height: 4,
@@ -218,7 +217,7 @@ function TransportStatus() {
     </View>
   );
 }
-export function ReplayTransport() {
+export function ReplayTransport({ status = true }: { status?: boolean }) {
   const { engine, state } = useReplay();
   const { brand } = useTheme();
   const [speedOpen, setSpeedOpen] = useState(false);
@@ -243,7 +242,7 @@ export function ReplayTransport() {
           accessibilityLabel={`Playback speed ${state.speed} times. Change speed`}
         >{`${state.speed}×`}</Button>
       </View>
-      <TransportStatus />
+      {status ? <TransportStatus /> : null}
       <Sheet
         title="Replay speed"
         visible={speedOpen}

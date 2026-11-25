@@ -5,7 +5,8 @@ import { useReplay, useReplayClock } from "@/state/ReplayProvider";
 import { useTheme } from "@/theme/ThemeContext";
 import { formatGap, lastCompletedLap, type DriverSnapshot } from "@/replay";
 import { Button, Header, Label, Screen, ui } from "@/components/race-ui";
-import { ReplayTransport, selectionHaptic } from "@/components/replay-controls";
+import { selectionHaptic } from "@/components/haptics";
+import { ReplayTransport } from "@/components/replay-controls";
 import { ageText, lapTime, teamColor } from "@/components/replay-format";
 
 type RowProps = {

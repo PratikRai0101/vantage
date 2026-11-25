@@ -44,3 +44,8 @@ test('the next moment is strictly after the cursor', () => {
   e.seek(120); assert.equal(e.nextMoment(), undefined);
   e.seek(moments[2].seek); assert.notEqual(e.nextMoment(), moments[2]);
 });
+test('focusing the current fight keeps the clock running', () => {
+  const e = new ReplayEngine(data); e.seek(81); e.playPause(); e.focusBattle(e.closestBattle()!);
+  const state = e.getSnapshot();
+  assert.deepEqual([state.selected, state.compare, state.camera, state.playing, state.time], [27, 18, 'battle', true, 81]);
+});

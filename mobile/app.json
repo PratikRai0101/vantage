@@ -31,7 +31,8 @@
         "dark": { "backgroundColor": "#101719" }
       }],
       ["expo-asset", { "assets": ["./assets/licenses/third_party_notices.json"] }],
-      "react-native-webgpu"
+      "react-native-webgpu",
+      "expo-status-bar"
     ],
     "experiments": { "typedRoutes": true, "reactCompiler": true }
   }

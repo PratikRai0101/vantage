@@ -5,7 +5,8 @@ import { createGlBackend } from './gl-backend';
 import type { RaceRenderBackend } from './render-backend';
 
 export type RaceSurfaceProps = ViewProps & {
-  onCreate: (backend: RaceRenderBackend) => void;
+  /** May return a release that frees scene resources before the backend goes away. */
+  onCreate: (backend: RaceRenderBackend) => (() => void) | undefined;
   onError: (error: Error) => void;
 };
 

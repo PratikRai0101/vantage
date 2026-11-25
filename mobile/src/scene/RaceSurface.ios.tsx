@@ -12,6 +12,7 @@ export function RaceSurface({ onCreate, onError, ...props }: RaceSurfaceProps) {
   useEffect(() => {
     let cancelled = false, frame = 0;
     let backend: RaceRenderBackend | undefined;
+    let releaseScene: (() => void) | undefined;
     let device: GPUDevice | undefined;
     let renderer: THREE.WebGPURenderer | undefined;
     const start = async () => {
@@ -66,7 +67,7 @@ export function RaceSurface({ onCreate, onError, ...props }: RaceSurfaceProps) {
         void device.lost.then(info => {
           if (!cancelled && !closed) onError(new Error(`Metal device lost: ${info.message}`));
         });
-        onCreate(backend);
+        releaseScene = onCreate(backend);
       } catch (error) {
         backend?.dispose();
         if (!backend) { renderer?.dispose(); device?.destroy(); }
@@ -74,7 +75,11 @@ export function RaceSurface({ onCreate, onError, ...props }: RaceSurfaceProps) {
       }
     };
     void start();
-    return () => { cancelled = true; cancelAnimationFrame(frame); backend?.dispose(); };
+    return () => {
+      cancelled = true; cancelAnimationFrame(frame);
+      // Materials must go while the renderer still tracks them; three throws the other way round.
+      releaseScene?.(); backend?.dispose();
+    };
   }, [onCreate, onError]);
   return <Canvas {...props} ref={ref} />;
 }

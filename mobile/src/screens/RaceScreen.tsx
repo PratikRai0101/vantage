@@ -3,7 +3,7 @@ import { Pressable, View, useWindowDimensions } from "react-native";
 import { router, useIsFocused } from "expo-router";
 import { initialWindowMetrics, useSafeAreaInsets } from "react-native-safe-area-context";
 import { NativeRaceScene } from "@/scene";
-import { useReplay } from "@/state/ReplayProvider";
+import { useReplay, useSessions } from "@/state/ReplayProvider";
 import { useTheme } from "@/theme/ThemeContext";
 import type { CameraMode } from "@/replay";
 import { Button, Icon, Label, Rule, Screen, ui } from "@/components/race-ui";
@@ -15,6 +15,7 @@ import { MomentStrip } from "@/components/moments";
 
 export function RaceScreen() {
   const { engine, track, state, facts } = useReplay();
+  const { session } = useSessions();
   const { colors } = useTheme();
   const focused = useIsFocused();
   const { height, fontScale } = useWindowDimensions();
@@ -47,6 +48,7 @@ export function RaceScreen() {
         style={{ height: sceneHeight, marginHorizontal: -20, marginTop: 4 }}
       >
         <NativeRaceScene
+          key={session}
           engine={engine}
           track={track}
           active={focused}

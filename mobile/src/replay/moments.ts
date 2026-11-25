@@ -19,6 +19,8 @@ const BATTLE_SPAN_SECONDS = 90;
 const MERGE_SECONDS = 12;
 /** Ranks swap around a stop because a car is stationary, not because it was passed. */
 const PIT_LEAD_SECONDS = 5, PIT_TAIL_SECONDS = 40;
+/** Everyone is nose to tail off the grid; that is not a fight worth listing. */
+const START_SECONDS = 30;
 /** A two-hour race has hundreds of rank changes; the front of the field wins the remaining places. */
 export const MAX_MOMENTS = 40;
 const samePair = (a: Moment, b: Moment) => (a.selected === b.selected && a.compare === b.compare) || (a.selected === b.compare && a.compare === b.selected);
@@ -55,7 +57,8 @@ function battleMoments(data: ReplayDataset): Scored[] {
     : []).sort((a, b) => a.time - b.time);
   for (const { time, driver } of candidates) {
     const battle = runningBattles(data, time).find(b => b.chaser === driver && b.time === time);
-    if (!battle) continue;
+    if (!battle || stopping(battle.chaser, time) || stopping(battle.ahead, time)
+      || data.events?.some(e => e.kind === 'start' && time >= e.time && time < e.time + START_SECONDS)) continue;
     const moment = {
       time: battle.time, seek: seek(battle.time), kind: 'battle' as const, camera: 'battle' as const,
       title: `${battle.chaser.code} on ${battle.ahead.code}`, detail: `${battle.interval.toFixed(3)}s interval`,

@@ -70,13 +70,13 @@ export function standings(data: ReplayDataset, time: number): DriverSnapshot[] {
 export function formatTime(t: number): string {
   if (!Number.isFinite(t) || t < 0) return '—';
   // Round first so 59.96 never renders 00:60.0.
-  const tenths = Math.round(t * 10), minutes = Math.floor(tenths / 600);
-  return `${String(minutes).padStart(2, '0')}:${((tenths % 600) / 10).toFixed(1).padStart(4, '0')}`;
+  const tenths = Math.round(t * 10), hours = Math.floor(tenths / 36000), minutes = Math.floor(tenths / 600) % 60;
+  return `${hours ? `${hours}:` : ''}${String(minutes).padStart(2, '0')}:${((tenths % 600) / 10).toFixed(1).padStart(4, '0')}`;
 }
 /** Whole-second replay clock for the transport; the scene remains live at display rate. */
 export function formatClock(t: number): string {
   const value = formatTime(t);
-  return value === '—' ? value : value.slice(0, 5);
+  return value === '—' ? value : value.slice(0, -2);
 }
 export function formatGap(gap: IntervalEvent | null | undefined, position: number | null): string {
   if (position === 1) return 'Leader';

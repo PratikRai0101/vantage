@@ -50,7 +50,7 @@ test('focusing the current fight keeps the clock running', () => {
   assert.deepEqual([state.selected, state.compare, state.camera, state.playing, state.time], [27, 18, 'battle', true, 81]);
 });
 test('session events, stops and red flags shape the moments of a whole race', () => {
-  const race = { ...data, events: [{ time: 30, title: 'Red flag', detail: 'Race control' }], suspensions: [[30, 60]] as const };
+  const race = { ...data, events: [{ time: 30, kind: 'flag' as const, title: 'Red flag', detail: 'Race control' }], suspensions: [[30, 60]] as const };
   const listed = deriveMoments(race);
   const red = listed.find(m => m.kind === 'event')!;
   assert.deepEqual([red.title, red.seek, red.camera, red.selected, red.compare], ['Red flag', 26, 'overview', 1, 11]);

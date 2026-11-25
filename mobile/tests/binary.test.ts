@@ -61,5 +61,5 @@ test('missing cells stay null and a malformed file is rejected', () => {
   assert.throws(() => parseRaceFile(pack(replayData, h => { h.drivers[0].route.count = 1e9; })), TypeError);
   assert.throws(() => parseRaceFile(pack(replayData, h => { h.drivers[0].coverage.telemetry.count++; })), TypeError);
   assert.throws(() => parseRaceFile(pack(replayData, h => { h.suspensions = [[5, 1]]; })), TypeError);
-  assert.throws(() => parseRaceFile(pack(replayData, h => { h.events = [{ time: 'soon', title: 'x', detail: '' }]; })), TypeError);
+  assert.throws(() => parseRaceFile(pack(replayData, h => { h.events = [{ time: 'soon', kind: 'flag', title: 'x', detail: '' }]; })), TypeError);
 });

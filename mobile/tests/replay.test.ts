@@ -102,6 +102,7 @@ test('stale, absent and out-of-range telemetry stays unavailable; gaps hold with
   assert.equal(formatGap(null, 1), 'Leader'); assert.equal(formatGap(null, 2), '—'); assert.equal(formatGap([0, 2.5, 1], 2), '+2.500s'); assert.equal(formatGap([0, '+1 LAP', null], 20), '+1 LAP');
   assert.equal(formatTime(59.96), '01:00.0'); assert.equal(formatTime(120), '02:00.0'); assert.equal(formatTime(NaN), '—');
   assert.equal(formatClock(78.5), '01:18'); assert.equal(formatClock(120), '02:00'); assert.equal(formatClock(-1), '—');
+  assert.equal(formatClock(6905), '1:55:05'); assert.equal(formatTime(3599.96), '1:00:00.0');
 });
 test('runtime validation rejects malformed streams and track, preserving immutable source', () => {
   assert.ok(Object.isFrozen(data.drivers[0].telemetry)); assert.ok(Object.isFrozen(track.points));

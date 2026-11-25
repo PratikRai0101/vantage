@@ -75,7 +75,7 @@ export function parseReplayDataset(value: unknown): ReplayDataset {
   }
   if (d.suspensions !== undefined) spans(d.suspensions, 'suspensions');
   if (d.events !== undefined) for (const [i, value] of array(d.events, 'events').entries()) {
-    const e = object(value, `events[${i}]`); finite(e.time, `events[${i}].time`); text(e.title, `events[${i}].title`); text(e.detail, `events[${i}].detail`);
+    const e = object(value, `events[${i}]`); finite(e.time, `events[${i}].time`); if (e.kind !== 'start' && e.kind !== 'flag') fail(`events[${i}].kind`); text(e.title, `events[${i}].title`); text(e.detail, `events[${i}].detail`);
   }
   const s = object(d.summary, 'summary'); if (s.driverCount !== drivers.length) fail('summary.driverCount');
   for (const [key, expected] of [['availableDrivers', available], ['unavailableDrivers', unavailable]] as const) {

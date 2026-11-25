@@ -108,7 +108,10 @@ for info in sorted(load('drivers.json'), key=lambda d: d['driver_number']):
     available = bool(moving and location.get(n))
     rows = project(location[n]) if available else []
     errors += [r[2] for r in rows]
-    if moving: rows = [r for r in rows if r[0] <= moving[-1] + PARKED_TAIL]
+    if moving:
+        cutoff = moving[-1] + PARKED_TAIL
+        rows = [r for r in rows if r[0] <= cutoff]
+        cells = [c for c in cells if c[0] <= cutoff]; times = [t for t, _ in cells]
     parked = bool(moving) and moving[-1] + PARKED_TAIL < DURATION
     route_times = [r[0] for r in rows]
     route = {'offset': section(milliseconds(route_times), (np.floor(np.array([r[1] for r in rows]) % 1 * 65536)).astype('<u2')), 'count': len(rows)} if rows else {'offset': 0, 'count': 0}
@@ -141,10 +144,10 @@ events, suspensions, stopped_at = [], [], None
 for row in sorted(control, key=lambda r: r['date']):
     t, flag, message = seconds(row['date']), row['flag'], row['message']
     if not 0 <= t <= DURATION: continue
-    if flag == 'RED': events.append([t, 'Red flag', 'Race control']); stopped_at = t
-    elif flag == 'DOUBLE YELLOW': events.append([t, 'Double yellow', message.replace('DOUBLE YELLOW IN ', '').capitalize()])
-    elif flag == 'CHEQUERED': events.append([t, 'Chequered flag', 'Race control'])
-    elif 'SAFETY CAR DEPLOYED' in message: events.append([t, 'Virtual safety car' if 'VIRTUAL' in message else 'Safety car', 'Race control'])
+    if flag == 'RED': events.append([t, 'flag', 'Red flag', 'Race control']); stopped_at = t
+    elif flag == 'DOUBLE YELLOW': events.append([t, 'flag', 'Double yellow', message.replace('DOUBLE YELLOW IN ', '').capitalize()])
+    elif flag == 'CHEQUERED': events.append([t, 'flag', 'Chequered flag', 'Race control'])
+    elif 'SAFETY CAR DEPLOYED' in message: events.append([t, 'flag', 'Virtual safety car' if 'VIRTUAL' in message else 'Safety car', 'Race control'])
 grid = np.arange(0, DURATION, .5)
 field = np.zeros(len(grid), dtype=int)
 for times, speed in speeds.values():
@@ -152,7 +155,7 @@ for times, speed in speeds.values():
 for i in range(len(grid) - 10):
     if field[i] == 0 and field[i + 1] > 0 and field[i:i + 11].max() >= 10:
         t = float(grid[i]); restart = stopped_at is not None and t > stopped_at
-        events.append([t, 'Standing restart' if restart else 'Race start', 'Field moves off'])
+        events.append([t, 'start', 'Standing restart' if restart else 'Race start', 'Field moves off'])
         if restart: suspensions.append([stopped_at, t]); stopped_at = None
 if stopped_at is not None: suspensions.append([stopped_at, DURATION])
 events.sort()
@@ -162,7 +165,7 @@ header = {
     'schemaVersion': 1, 'session': load('sessions.json')[0],
     'window': {'start': args.start, 'end': args.end, 'duration': DURATION, 'samplePaddingSeconds': PADDING, 'eventPaddingSeconds': EVENT_PADDING,
                'positionSeed': 'Last recorded rank event at or before t=0, followed only by events inside the window.'},
-    'drivers': drivers, 'events': [{'time': t, 'title': title, 'detail': detail} for t, title, detail in events], 'suspensions': suspensions,
+    'drivers': drivers, 'events': [{'time': t, 'kind': kind, 'title': title, 'detail': detail} for t, kind, title, detail in events], 'suspensions': suspensions,
     'summary': {'driverCount': len(drivers), 'availableDrivers': ready, 'unavailableDrivers': [d['number'] for d in drivers if not d['available']],
                 'rawCounts': {'laps': len(laps), 'stints': len(stints), 'positionHistory': len(position), 'intervals': len(intervals), 'race_control': len(control), 'pit': len(pit),
                               'location': sum(map(len, location.values())), 'car_data': sum(map(len, telemetry.values()))},

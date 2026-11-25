@@ -13,7 +13,7 @@ export type IntervalEvent = readonly [time: number, gapToLeader: GapValue, inter
 export type Lap = Readonly<{ start: number | null; number: number | null; duration: number | null }>;
 export type Stint = Readonly<{ number: number | null; lapStart: number | null; lapEnd: number | null; compound: string | null; tyreAgeAtStart: number | null }>;
 /** Race control or the recorded field moving off. Never inferred from the scene. */
-export type SessionEvent = Readonly<{ time: number; title: string; detail: string }>;
+export type SessionEvent = Readonly<{ time: number; kind: 'start' | 'flag'; title: string; detail: string }>;
 export type TimeSpan = readonly [start: number, end: number];
 export type StreamCoverage = Readonly<{ count: number; inWindowCount: number; first: number | null; last: number | null; maxSampleGapSeconds?: number | null; gapsOver2Seconds?: number; leadingGapSeconds?: number; trailingGapSeconds?: number; distinctCoordinatesInWindow?: number; speedRangeInWindow?: readonly (number | null)[]; historySeeded?: boolean }>;
 export type Driver = Readonly<{

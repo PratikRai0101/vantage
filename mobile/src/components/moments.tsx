@@ -1,4 +1,4 @@
-import React, { memo, useCallback } from "react";
+import React, { memo, useCallback, useEffect, useRef } from "react";
 import { Pressable, ScrollView, View } from "react-native";
 import { useReplay, useReplayClock } from "@/state/ReplayProvider";
 import { useTheme } from "@/theme/ThemeContext";
@@ -13,6 +13,7 @@ const Chip = memo(function Chip({
   active,
   index = -1,
   onPress,
+  onLeft,
 }: {
   title: string;
   detail: string;
@@ -20,6 +21,7 @@ const Chip = memo(function Chip({
   active: boolean;
   index?: number;
   onPress: (index: number) => void;
+  onLeft?: (index: number, x: number) => void;
 }) {
   const { colors, brand } = useTheme();
   return (
@@ -27,6 +29,7 @@ const Chip = memo(function Chip({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected: active }}
+      onLayout={(event) => onLeft?.(index, event.nativeEvent.layout.x)}
       onPress={() => {
         onPress(index);
         selectionHaptic();
@@ -62,8 +65,22 @@ export function MomentStrip() {
     (index: number) => engine.jumpTo(engine.moments[index]),
     [engine],
   );
+  const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const lefts = useRef<number[]>([]);
+  const keepLeft = useCallback((index: number, x: number) => {
+    lefts.current[index] = x;
+  }, []);
+  // A whole race has far more moments than fit: keep the one around the cursor in view.
+  const upcoming = engine.moments.findIndex((m) => m.time + 4 >= time);
+  useEffect(() => {
+    const index = upcoming < 0 ? engine.moments.length - 1 : upcoming;
+    const x = index > 0 ? lefts.current[index] : 0;
+    if (x !== undefined)
+      scroll.current?.scrollTo({ x: Math.max(0, x - 20), animated: false });
+  }, [engine, upcoming]);
   return (
     <ScrollView
+      ref={scroll}
       horizontal
       showsHorizontalScrollIndicator={false}
       accessibilityLabel="Recorded moments"
@@ -92,6 +109,7 @@ export function MomentStrip() {
           active={time >= moment.seek && time <= moment.time + 4}
           index={index}
           onPress={jump}
+          onLeft={keepLeft}
         />
       ))}
     </ScrollView>

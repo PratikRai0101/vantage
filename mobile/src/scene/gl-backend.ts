@@ -3,13 +3,14 @@ import * as THREE from 'three';
 import { nativeRendererParameters } from './gl-adapter';
 import { createSupersampledRenderer } from './supersample';
 import type { RaceRenderBackend } from './render-backend';
+import { SCENE_EXPOSURE } from './tone-mapping';
 
 /** Android's accepted EXGL + 2× SSAA path, unchanged by the iOS Metal backend. */
 export function createGlBackend(gl: ExpoWebGLRenderingContext): RaceRenderBackend {
   if (typeof WebGL2RenderingContext === 'undefined' || !(gl instanceof WebGL2RenderingContext)) throw new Error('Native 3D requires a GLES3 / WebGL2 context on this device.');
   const renderer = new THREE.WebGLRenderer(nativeRendererParameters(gl));
   renderer.setPixelRatio(1); renderer.shadowMap.enabled = false;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.08;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = SCENE_EXPOSURE;
   renderer.debug.onShaderError = (context, program, vertex, fragment) => {
     throw new Error(`Native 3D shader failed: ${context.getProgramInfoLog(program) ?? ''} ${context.getShaderInfoLog(vertex) ?? ''} ${context.getShaderInfoLog(fragment) ?? ''}`);
   };

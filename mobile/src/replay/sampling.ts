@@ -1,20 +1,23 @@
-import type { Driver, DriverSnapshot, IntervalEvent, Lap, ReplayDataset, RoutePosition } from './models';
+import type { Driver, DriverSnapshot, IntervalEvent, Lap, ReplayDataset, RoutePosition, Series } from './models';
 
 type TimedRow = readonly [number, ...unknown[]];
-function upperBound<T extends TimedRow>(rows: readonly T[], time: number): number {
+const timeAt = <T extends TimedRow>(rows: Series<T>, index: number) => rows.timeAt ? rows.timeAt(index) : rows.at(index)![0];
+/** Index of the first row after `time`. */
+export function upperBound<T extends TimedRow>(rows: Series<T>, time: number): number {
   let lo = 0, hi = rows.length;
-  while (lo < hi) { const mid = (lo + hi) >>> 1; if (rows[mid][0] <= time) lo = mid + 1; else hi = mid; }
+  while (lo < hi) { const mid = (lo + hi) >>> 1; if (timeAt(rows, mid) <= time) lo = mid + 1; else hi = mid; }
   return lo;
 }
-export function asOf<T extends TimedRow>(rows: readonly T[], time: number): T | null {
+export function asOf<T extends TimedRow>(rows: Series<T>, time: number): T | null {
   if (!Number.isFinite(time)) return null;
-  const i = upperBound(rows, time); return i ? rows[i - 1] : null;
+  const i = upperBound(rows, time); return i ? rows.at(i - 1)! : null;
 }
 /** Only route geometry interpolates. Telemetry, ranks and gaps always hold as-of. */
-export function routeAt(rows: readonly (readonly [number, number, ...number[]])[], time: number, maxGap = 3): RoutePosition | null {
+export function routeAt(rows: Series<readonly [number, number, ...number[]]>, time: number, maxGap = 3): RoutePosition | null {
   if (!Number.isFinite(time) || !Number.isFinite(maxGap) || maxGap < 0) return null;
-  const a = asOf(rows, time); if (!a || time - a[0] > maxGap) return null;
-  const b = rows[upperBound(rows, time)];
+  const index = upperBound(rows, time), a = index ? rows.at(index - 1) : undefined;
+  if (!a || time - a[0] > maxGap) return null;
+  const b = rows.at(index);
   if (!b || b[0] - a[0] > maxGap) return { phase: a[1], sampleTime: a[0], held: true };
   const f = Math.max(0, Math.min(1, (time - a[0]) / (b[0] - a[0])));
   let delta = b[1] - a[1]; if (delta > .5) delta -= 1; if (delta < -.5) delta += 1;

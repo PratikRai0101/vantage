@@ -138,7 +138,7 @@ export class RaceSceneRuntime {
       const cameraKey = `${state.camera}:${state.selected}`;
       if (cameraKey !== this.previousCamera) { this.manual = false; this.previousCamera = cameraKey; }
       for (const [number, actor] of this.actors) {
-        const route = this.engine.driverSnapshot(number, time)?.route;
+        const route = this.engine.route(number, time);
         actor.visible = !!route;
         const shadow = this.contactShadows.get(number)!; shadow.visible = !!route;
         if (!route) continue;
@@ -153,7 +153,7 @@ export class RaceSceneRuntime {
       this.partnerRing.visible = !!second?.visible;
       if (second) { this.partnerRing.position.copy(second.position); this.partnerRing.position.y += .045; }
       let moving = false;
-      const route = this.engine.driverSnapshot(state.selected, time)?.route;
+      const route = this.engine.route(state.selected, time);
       const goal = state.camera === 'overview' ? this.overviewCamera() : cameraGoal(state.camera, selected?.position.toArray(), route ? routePoint(this.track, route.phase + .001) : undefined, second?.visible ? second.position.toArray() : undefined);
       if (!this.manual) {
         const position = new THREE.Vector3().fromArray(goal.position), target = new THREE.Vector3().fromArray(goal.target);

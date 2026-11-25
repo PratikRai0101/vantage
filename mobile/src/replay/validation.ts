@@ -43,7 +43,6 @@ export function parseReplayDataset(value: unknown): ReplayDataset {
     if (x.color !== null && !/^#[0-9a-f]{6}$/i.test(x.color as string)) fail(`${p}.color`);
     if (!['moving', 'stationary_or_stale', 'missing_location', 'missing_telemetry'].includes(x.motionStatus as string)) fail(`${p}.motionStatus`);
     if (x.available || x.routeRepresentation !== undefined) text(x.routeRepresentation, `${p}.routeRepresentation`);
-    rows(x.location, `${p}.location`, 4, (v, _, p) => numeric(v, p));
     rows(x.telemetry, `${p}.telemetry`, 6, (v, j, p) => { numeric(v, p, true); if (j === 3 && v !== null && v !== 0 && v !== 1) fail(p); });
     rows(x.route, `${p}.route`, 3, (v, j, p) => { finite(v, p); if ((j === 1 && (v < 0 || v >= 1)) || (j === 2 && v < 0)) fail(p); });
     if (!x.available && (x.route as unknown[]).length) fail(`${p}.unavailable route`);
@@ -62,7 +61,8 @@ export function parseReplayDataset(value: unknown): ReplayDataset {
       const c = object(coverage[key], `${p}.coverage.${key}`);
       integer(c.count, `${p}.coverage.${key}.count`); integer(c.inWindowCount, `${p}.coverage.${key}.inWindowCount`);
       numeric(c.first, `${p}.coverage.${key}.first`, true); numeric(c.last, `${p}.coverage.${key}.last`, true);
-      if (c.count !== (x[key] as unknown[]).length) fail(`${p}.coverage.${key}.count mismatch`);
+      // Raw GPS stays in the pipeline; only its coverage ships with the projected route.
+      if (key !== 'location' && c.count !== (x[key] as unknown[]).length) fail(`${p}.coverage.${key}.count mismatch`);
     }
   }
   const s = object(d.summary, 'summary'); if (s.driverCount !== drivers.length) fail('summary.driverCount');

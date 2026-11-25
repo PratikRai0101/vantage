@@ -1,5 +1,5 @@
-import type { CameraMode, Driver, ReplayDataset, ReplayState } from './models';
-import { snapshotDriver, standings as sampleStandings } from './sampling';
+import type { CameraMode, Driver, ReplayDataset, ReplayState, RoutePosition } from './models';
+import { routeAt, snapshotDriver, standings as sampleStandings } from './sampling';
 import { battlePartner, closestBattle, type Battle } from './battles';
 import { deriveMoments, type Moment } from './moments';
 
@@ -115,6 +115,11 @@ export class ReplayEngine {
     else if (this.sinceClock + 1e-10 >= CLOCK_PUBLISH_SECONDS) this.notifyClock();
   }
   driverSnapshot(number: number, time = this.time) { return snapshotDriver(this.data, number, time); }
+  /** What the renderer needs every frame, without sampling telemetry, laps and ranks. */
+  route(number: number, time = this.time): RoutePosition | null {
+    const driver = this.data.drivers.find(d => d.number === number);
+    return driver?.available ? routeAt(driver.route, time) : null;
+  }
   standings(time = this.time) { return sampleStandings(this.data, time); }
   // React/compiler callers must pass selection explicitly: engine identity and
   // paused time alone do not capture a mutable selected-driver dependency.

@@ -1,8 +1,12 @@
 export type JsonValue = null | boolean | number | string | readonly JsonValue[] | { readonly [key: string]: JsonValue };
 export type JsonObject = { readonly [key: string]: JsonValue };
-export type LocationSample = readonly [time: number, x: number, y: number, z: number];
 export type TelemetrySample = readonly [time: number, speed: number | null, throttle: number | null, brake: 0 | 1 | null, gear: number | null, rpm: number | null];
-export type RouteSample = readonly [time: number, phase: number, projectionError: number];
+export type RouteSample = readonly [time: number, phase: number, ...projectionError: number[]];
+/**
+ * Time-ordered rows. A plain array is one; so is a columnar reader that only builds
+ * a row when asked. `timeAt` lets a lookup search without building any.
+ */
+export type Series<T> = Readonly<{ length: number; at(index: number): T | undefined; timeAt?(index: number): number }>;
 export type PositionEvent = readonly [time: number, position: number];
 export type GapValue = number | string | null;
 export type IntervalEvent = readonly [time: number, gapToLeader: GapValue, interval: GapValue];
@@ -12,7 +16,7 @@ export type StreamCoverage = Readonly<{ count: number; inWindowCount: number; fi
 export type Driver = Readonly<{
   number: number; code: string | null; name: string | null; team: string | null; color: string | null;
   available: boolean; motionStatus: 'moving' | 'stationary_or_stale' | 'missing_location' | 'missing_telemetry'; unavailableReason: string | null;
-  location: readonly LocationSample[]; telemetry: readonly TelemetrySample[]; route: readonly RouteSample[];
+  telemetry: Series<TelemetrySample>; route: Series<RouteSample>;
   positions: readonly PositionEvent[]; intervals: readonly IntervalEvent[]; laps: readonly Lap[]; stints: readonly Stint[];
   coverage: Readonly<{ location: StreamCoverage; telemetry: StreamCoverage; positions: StreamCoverage; intervals: StreamCoverage }>;
   routeRepresentation?: string;

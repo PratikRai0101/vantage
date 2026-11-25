@@ -19,8 +19,8 @@ export function speedPath(
   let path = "";
   let previousEnd = -Infinity;
   for (let index = 0; index < driver.telemetry.length; index++) {
-    const [time, speed] = driver.telemetry[index];
-    const next = driver.telemetry[index + 1]?.[0] ?? duration;
+    const [time, speed] = driver.telemetry.at(index)!;
+    const next = driver.telemetry.at(index + 1)?.[0] ?? duration;
     const start = Math.max(0, time);
     const end = Math.min(duration, next, time + 2);
     if (

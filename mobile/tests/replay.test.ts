@@ -9,6 +9,8 @@ const raw = JSON.parse(readFileSync(new URL('../assets/replay/playback.json', im
 const rawTrack = JSON.parse(readFileSync(new URL('../assets/replay/track.json', import.meta.url), 'utf8'));
 const data = parseReplayDataset(raw);
 const track = parseTrackData(rawTrack);
+// Literal test rows are tuples; plain inference would widen them to number[].
+const rows = (...values: (readonly [number, number])[]) => values;
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-8, `${a} != ${b}`);
 
 test('Battle query selection is an explicit dependency at an unchanged paused cursor',()=>{
@@ -21,9 +23,9 @@ test('Battle query selection is an explicit dependency at an unchanged paused cu
 });
 
 test('as-of lookup never reads future telemetry, rank or gap samples', () => {
-  assert.equal(asOf([], 1), null); assert.equal(asOf([[1, 10]], .9), null);
-  assert.deepEqual(asOf([[0, 10], [1, 20], [1, 21], [2, 30]], 1), [1, 21]);
-  assert.equal(asOf([[0, 1]], NaN), null);
+  assert.equal(asOf(rows(), 1), null); assert.equal(asOf(rows([1, 10]), .9), null);
+  assert.deepEqual(asOf(rows([0, 10], [1, 20], [1, 21], [2, 30]), 1), [1, 21]);
+  assert.equal(asOf(rows([0, 1]), NaN), null);
   for (const d of data.drivers) for (let t = 0; t <= 120; t += .37) {
     const s = snapshot(d, t);
     if (s.sampleTime !== null) assert.ok(s.sampleTime <= t);
@@ -32,14 +34,14 @@ test('as-of lookup never reads future telemetry, rank or gap samples', () => {
   }
 });
 test('route interpolation wraps both ways and never extrapolates across missing coverage', () => {
-  near(routeAt([[0, .99], [1, .01]], .5)!.phase, 0);
-  near(routeAt([[0, .01], [1, .99]], .5)!.phase, 0);
-  assert.equal(routeAt([[0, .1], [20, .8]], 10), null);
-  assert.equal(routeAt([[0, .1], [20, .8]], 1)!.held, true);
-  assert.equal(routeAt([[0, .1]], 3)!.held, true);
-  assert.equal(routeAt([[0, .1]], 3.001), null);
-  assert.equal(routeAt([[1, .1]], 0), null);
-  assert.equal(routeAt([[0, .1]], Infinity), null);
+  near(routeAt(rows([0, .99], [1, .01]), .5)!.phase, 0);
+  near(routeAt(rows([0, .01], [1, .99]), .5)!.phase, 0);
+  assert.equal(routeAt(rows([0, .1], [20, .8]), 10), null);
+  assert.equal(routeAt(rows([0, .1], [20, .8]), 1)!.held, true);
+  assert.equal(routeAt(rows([0, .1]), 3)!.held, true);
+  assert.equal(routeAt(rows([0, .1]), 3.001), null);
+  assert.equal(routeAt(rows([1, .1]), 0), null);
+  assert.equal(routeAt(rows([0, .1]), Infinity), null);
 });
 test('17 eligible moving streams and three unavailable stationary streams', () => {
   assert.equal(data.drivers.length, 20); assert.equal(data.drivers.filter(d => d.available).length, 17);
@@ -83,9 +85,9 @@ test('fixture metadata, route timestamps, geometry continuity and track remain i
   assert.equal(track.points.length, 1026); assert.equal(track.lengths.length, 1027); assert.equal(track.lengths.at(-1), track.length);
   for (const d of data.drivers) {
     if (d.available) {
-      assert.deepEqual(d.route.map(r => r[0]), d.location.map(r => r[0]));
+      assert.equal(d.route.length, d.coverage.location.count); assert.equal(d.route.at(0)![0], d.coverage.location.first); assert.equal(d.route.at(-1)![0], d.coverage.location.last);
       for (let i = 1; i < d.route.length; i++) {
-        const diff = (d.route[i][1] - d.route[i - 1][1] + 1.5) % 1 - .5;
+        const diff = (d.route.at(i)![1] - d.route.at(i - 1)![1] + 1.5) % 1 - .5;
         assert.ok(Math.abs(diff) < .025, 'Unexpected crossing/phase jump');
       }
     } else assert.deepEqual(d.route, []);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { asOf, deriveMoments, ReplayEngine } from '../src/replay/index';
+import { asOf, closestBattle, deriveMoments, ReplayEngine } from '../src/replay/index';
 import { replayData as data } from '../src/state/fixture';
 
 const moments = deriveMoments(data);
@@ -48,4 +48,16 @@ test('focusing the current fight keeps the clock running', () => {
   const e = new ReplayEngine(data); e.seek(81); e.playPause(); e.focusBattle(e.closestBattle()!);
   const state = e.getSnapshot();
   assert.deepEqual([state.selected, state.compare, state.camera, state.playing, state.time], [27, 18, 'battle', true, 81]);
+});
+test('session events, stops and red flags shape the moments of a whole race', () => {
+  const race = { ...data, events: [{ time: 30, title: 'Red flag', detail: 'Race control' }], suspensions: [[30, 60]] as const };
+  const listed = deriveMoments(race);
+  const red = listed.find(m => m.kind === 'event')!;
+  assert.deepEqual([red.title, red.seek, red.camera, red.selected, red.compare], ['Red flag', 26, 'overview', 1, 11]);
+  assert.ok(!listed.some(m => m.kind !== 'event' && m.time >= 30 && m.time < 60));
+  // HUL in the lane: STR gained P15 from a stationary car, so nothing is claimed.
+  const pitted = { ...data, drivers: data.drivers.map(d => d.number === 27 ? { ...d, pits: [[78, 100]] as const } : d) };
+  assert.ok(!deriveMoments(pitted).some(m => m.title === 'STR to P15'));
+  assert.notEqual(closestBattle(pitted, 81)?.chaser.code, 'HUL');
+  assert.equal(closestBattle(race, 45), null);
 });

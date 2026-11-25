@@ -6,7 +6,13 @@ export const INTERVAL_FRESH_SECONDS = 15;
 /** Prefer the car ahead unless the car behind is clearly closer, so the pair does not flicker. */
 const BEHIND_BIAS_SECONDS = .3;
 
-export type Battle = Readonly<{ chaser: Driver; ahead: Driver; interval: number; time: number }>;
+export type Battle = Readonly<{ chaser: Driver; ahead: Driver; interval: number; time: number; /** The place being fought for. */ position: number }>;
+
+export const inPit = (driver: Driver, time: number, lead = 0, tail = 0) =>
+  driver.pits?.some(([start, end]) => time >= start - lead && time <= end + tail) ?? false;
+/** Between a red flag and the recorded restart the last intervals describe nothing. */
+export const suspended = (data: ReplayDataset, time: number) =>
+  data.suspensions?.some(([start, end]) => time >= start && time < end) ?? false;
 
 /** The recorded interval to the car ahead, or null when absent, lapped or stale. */
 export function freshInterval(row: DriverSnapshot): number | null {
@@ -14,25 +20,27 @@ export function freshInterval(row: DriverSnapshot): number | null {
   if (!gap || row.time - gap[0] > INTERVAL_FRESH_SECONDS) return null;
   return typeof gap[2] === 'number' && Number.isFinite(gap[2]) && gap[2] >= 0 ? gap[2] : null;
 }
-const running = (row: DriverSnapshot) => row.driver.available && row.position !== null && row.route !== null;
+const running = (row: DriverSnapshot) => row.driver.available && row.position !== null && row.route !== null && !inPit(row.driver, row.time);
 
-/** Nearest recorded pair in running order at this cursor. Never derived from scene distance. */
-export function closestBattle(data: ReplayDataset, time: number): Battle | null {
-  let best: Battle | null = null;
+/** Every adjacent running pair with a fresh recorded interval. Never derived from scene distance. */
+export function runningBattles(data: ReplayDataset, time: number): Battle[] {
+  if (suspended(data, time)) return [];
   const all = standings(data, time);
-  for (let i = 1; i < all.length; i++) {
-    const row = all[i], ahead = all[i - 1];
+  return all.flatMap((row, i) => {
+    const ahead = all[i - 1];
     // An interval refers to the next classified car, so a hidden neighbour breaks the pair.
-    if (!running(row) || !running(ahead) || row.position !== ahead.position! + 1) continue;
+    if (!ahead || !running(row) || !running(ahead) || row.position !== ahead.position! + 1) return [];
     const interval = freshInterval(row);
-    if (interval !== null && (!best || interval < best.interval)) best = { chaser: row.driver, ahead: ahead.driver, interval, time: row.gap![0] };
-  }
-  return best;
+    return interval === null ? [] : [{ chaser: row.driver, ahead: ahead.driver, interval, time: row.gap![0], position: ahead.position! }];
+  });
+}
+export function closestBattle(data: ReplayDataset, time: number): Battle | null {
+  return runningBattles(data, time).reduce<Battle | null>((best, b) => !best || b.interval < best.interval ? b : best, null);
 }
 
 /** Closest recorded neighbour of one driver, falling back to the car ahead. */
 export function battlePartner(data: ReplayDataset, selected: number, time: number): Driver | undefined {
-  const rows = standings(data, time).filter(row => row.driver.available);
+  const rows = standings(data, time).filter(row => row.driver.available && (row.route || row.driver.number === selected));
   const index = rows.findIndex(row => row.driver.number === selected);
   const mine = rows[index];
   if (!mine || mine.position === null) return rows.find(row => row.driver.number !== selected)?.driver;

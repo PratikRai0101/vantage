@@ -77,11 +77,11 @@ export class ReplayEngine {
     this.time = Math.min(this.data.window.duration, Math.max(0, t));
     this.publish({ playing: false });
   }
-  /** One publish: a moment is a cursor, a pair and the camera that shows both. */
+  /** One publish: a moment is a cursor, a pair and the camera that shows it. */
   jumpTo(moment: Moment): void {
     if (!this.eligible(moment.selected) || !this.eligible(moment.compare) || moment.selected === moment.compare) return;
     this.time = Math.min(this.data.window.duration, Math.max(0, moment.seek));
-    this.publish({ playing: false, selected: moment.selected, compare: moment.compare, camera: 'battle' });
+    this.publish({ playing: false, selected: moment.selected, compare: moment.compare, camera: moment.camera });
   }
   /** Frame a pair that is fighting now. Unlike a seek, this leaves the clock running. */
   focusBattle(battle: Battle): void {

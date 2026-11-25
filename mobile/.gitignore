@@ -46,3 +46,6 @@ example
 /builds/
 /build-logs/
 /.toolchain/
+
+# Raw full-race API responses (large; refetch with pipeline/scripts/fetch_race.py)
+/pipeline/cache/

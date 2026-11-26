@@ -2,7 +2,7 @@ import React, { useRef, useState } from "react";
 import { Pressable, View } from "react-native";
 import { useReplay, useReplayClock } from "@/state/ReplayProvider";
 import { useTheme } from "@/theme/ThemeContext";
-import { formatClock, type Driver } from "@/replay";
+import { formatClock, routeAt, type Driver } from "@/replay";
 import { Button, Icon, Label, Rule, ui } from "./race-ui";
 import { selectionHaptic } from "./haptics";
 import { MomentTicks } from "./moments";
@@ -130,8 +130,12 @@ function TransportClock() {
   );
 }
 function TransportStatus() {
-  const { data, state, facts } = useReplay();
+  const { data, state } = useReplay();
   const time = useReplayClock();
+  // Cars the map can place now; parked or unrecorded cars are not counted.
+  const placed = data.drivers.filter(
+    (d) => d.available && routeAt(d.route, time) !== null,
+  ).length;
   const cursorDate = new Date(Date.parse(data.window.start) + time * 1000);
   const utc = Number.isFinite(cursorDate.getTime())
     ? cursorDate.toISOString().slice(11, 19)
@@ -142,7 +146,7 @@ function TransportStatus() {
         {utc} UTC
       </Label>
       <Label mono size={11} muted>
-        {facts.moving} moving · {state.playing ? "PLAYING" : "PAUSED"}
+        {placed} on the map · {state.playing ? "PLAYING" : "PAUSED"}
       </Label>
     </View>
   );

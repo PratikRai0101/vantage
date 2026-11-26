@@ -17,7 +17,12 @@ commercial data/trademark rights are not cleared.
 - **Race:** native olive circuit miniature first; All cars / Follow / Battle,
   orbit/pinch/select, shared transport and driver detail.
 - **Timing:** recorded order, Gap / Interval, completed laps and source age.
-- **Lab:** time-aligned comparison traces and recorded telemetry for two drivers.
+- **Lab:** speed, throttle, binary brake and gear traces for two drivers, aligned
+  by time (two-minute pages) or by distance round the same-numbered lap, with a
+  shared cursor, sideways drag to scrub and readouts at that cursor. Lap distance
+  comes from approximate GPS on the illustrative centreline; the two laps may have
+  been driven at different times. No delta trace is drawn.
+- **Sessions:** the bundled two-minute clip and the whole race (loaded on demand).
 - Three reachable global destinations. No news feed, decorative KPI cards or
   account widgets in the core spectator loop.
 

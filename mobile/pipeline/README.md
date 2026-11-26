@@ -53,6 +53,24 @@ sampling and engine behavior are covered by `mobile/tests/replay.test.ts`.
 The native model bake is the slow step; track export itself builds no scene or GLB.
 Use the same Blender version when comparing generated geometry or model bytes.
 
+## Whole race
+
+The full-race session is a separate, larger build. `fetch_race.py` caches every
+historical OpenF1 response the race needs under `pipeline/cache/<session>/`
+(ignored by Git; sequential and rate limited, never refetching a cached file).
+`build_race.py` then packs it into the columnar `assets/replay/race.bin`, projecting
+GPS with the same registration as `prepare_playback.py` and without resampling,
+smoothing or filling:
+
+```sh
+python3 mobile/pipeline/scripts/fetch_race.py --session 9496
+python3 mobile/pipeline/scripts/build_race.py --session 9496 --start 2024-04-07T05:03:00Z --end 2024-04-07T07:00:00Z
+```
+
+The binary layout is documented at the top of `build_race.py` and parsed by
+`src/replay/binary.ts`. Race control flags, pit stops and cars that stopped moving
+are carried as recorded events, not inferred from the miniature.
+
 ## Rights, provenance and outputs
 
 [`data/SOURCES.md`](data/SOURCES.md) records the historical session, exact queries,

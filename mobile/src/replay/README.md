@@ -17,6 +17,9 @@ Initial state: paused at 0, speed 1, selected 4, compare 1, overview camera. Sel
 - Parsing: `parseReplayDataset(unknown)`, `parseTrackData(unknown)`.
 - Sampling: `asOf(rows,time)`, `routeAt(rows,time,maxGap=3)`, `lapAt(driver,time)`, `lastCompletedLap(driver,time)`, `snapshot(driver,time)`, `snapshotDriver(data,number,time)`, `standings(data,time)`.
 - Presentation: `formatTime(seconds)`, `formatClock(seconds)` (whole seconds for the transport), `formatGap(intervalEvent,position)`.
+- Whole race: `parseRaceFile(ArrayBuffer)` reads `race.bin` (VRP1) into the same `ReplayDataset`; rows are typed-array `Series` read with `at(i)`.
+- Laps: `startLinePhase(data)`, `lapTrace(driver, lap, line)`, `distanceAt(trace, time)`, `timeAtDistance(trace, share)` line laps up by fraction of lap travelled; `null` where the route has gaps over 3s.
+- Moments: recorded starts, flags, pit-aware position changes and running battles (`engine.moments`, `closestBattle`).
 - Engine: `subscribe`, `getSnapshot`, `getTime`, `playPause`, `pause`, `seek`, `setSpeed`, `selectDriver`, `setCompare`, `setCamera`, `step`, `driverSnapshot`, `standings`, `battlePartner`.
 
 `snapshotDriver`/`driverSnapshot` return `undefined` for unknown numbers (unavailable historical drivers still return a snapshot). `asOf`, `routeAt`, `lapAt`, `lastCompletedLap` return `null` when absent. `battlePartner` returns `Driver | undefined`. Engine query methods default to the current per-frame cursor, not the throttled React cursor; optional explicit times are supported. `battlePartner(time, selectedNumber)` also accepts an explicit selection. React/compiler callers must pass both dependencies: changing only the selected driver at a paused cursor must not reuse an old partner query.

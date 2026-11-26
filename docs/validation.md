@@ -3,7 +3,7 @@
 ## Established evidence — October 2026
 
 This is a pre-release app, not a production-performance sign-off. The current
-pure suite has 41 tests; run `cd mobile && npm run check` after changes. An XCTest
+pure suite has 69 tests; run `cd mobile && npm run check` after changes. An XCTest
 pass or an advancing HUD does not prove that native 3D frames are changing.
 
 ### iPhone 17 Pro Simulator, iOS 26.5
@@ -100,6 +100,20 @@ Capture scripts use device-specific coordinates/crops; do not treat them as a
 cross-device harness. Do not record private launcher/other-app footage as product
 media. Keep diagnostic outputs ignored under `mobile/build-logs/`; retain only
 curated regression evidence in `shots/`.
+
+## November 2026 sprint — iPhone 17 Pro Simulator only
+
+- Full race (`race.bin`, 20 drivers, 1:57:00) loads from the picker and from
+  `vantage://?session=race&time=3600`; switching back to the clip by deep link
+  works. Switching recordings used to abort natively (WebGPU renderer disposed
+  before scene materials); fixed and re-checked.
+- Moments strip opens on the cursor's moment; the transport counts cars the map
+  can place (17 at 1:00:00: RIC, ALB and ZHO parked).
+- Lab Time and Lap modes in light and dark; a sideways drag scrubs (1:01:32 for an
+  aimed 1:01:33; 49% for an aimed ~50%) while a vertical drag that starts on the
+  chart scrolls the page and leaves the cursor alone.
+- Not run: Android (no emulator/device available this sprint), physical iPhone,
+  VoiceOver on the new chart, sustained full-race playback pacing.
 
 ## Still required
 

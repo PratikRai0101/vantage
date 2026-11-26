@@ -67,17 +67,27 @@ export function MomentStrip() {
   );
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const lefts = useRef<number[]>([]);
-  const keepLeft = useCallback((index: number, x: number) => {
-    lefts.current[index] = x;
-  }, []);
   // A whole race has far more moments than fit: keep the one around the cursor in view.
   const upcoming = engine.moments.findIndex((m) => m.time + 4 >= time);
-  useEffect(() => {
-    const index = upcoming < 0 ? engine.moments.length - 1 : upcoming;
+  const target = upcoming < 0 ? engine.moments.length - 1 : upcoming;
+  const wanted = useRef(-1);
+  const reveal = useCallback((index: number) => {
     const x = index > 0 ? lefts.current[index] : 0;
     if (x !== undefined)
       scroll.current?.scrollTo({ x: Math.max(0, x - 20), animated: false });
-  }, [engine, upcoming]);
+  }, []);
+  // Chips lay out after the first effect, e.g. when a deep link opens mid-race.
+  const keepLeft = useCallback(
+    (index: number, x: number) => {
+      lefts.current[index] = x;
+      if (index === wanted.current) reveal(index);
+    },
+    [reveal],
+  );
+  useEffect(() => {
+    wanted.current = target;
+    reveal(target);
+  }, [engine, target, reveal]);
   return (
     <ScrollView
       ref={scroll}

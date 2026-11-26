@@ -279,7 +279,7 @@ export function LabScreen() {
           {mode === "lap"
             ? "Both drivers' same-numbered lap, lined up by where the car was on track. Distance comes from approximate recorded GPS; the two laps may have been driven at different times."
             : "Both drivers at the same moment. Readouts hold the latest recorded sample at or before the shared replay cursor."}{" "}
-          Drag across the traces to move the replay. Telemetry older than 2
+          Drag sideways across the traces to move the replay. Telemetry older than 2
           seconds is left blank.
         </Label>
         <Label muted size={11}>

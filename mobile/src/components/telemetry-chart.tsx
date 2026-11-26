@@ -73,6 +73,7 @@ export function TelemetryChart({
     if (measured.current > 0)
       onScrub(Math.max(0, Math.min(1, x / measured.current)));
   };
+  const touch = useRef({ x: 0, y: 0 });
   return (
     <View style={{ gap: 12 }}>
       <View style={[ui.row, { justifyContent: "flex-start", gap: 16 }]}>
@@ -95,9 +96,19 @@ export function TelemetryChart({
           measured.current = event.nativeEvent.layout.width;
           setWidth(event.nativeEvent.layout.width);
         }}
-        onStartShouldSetResponder={() => true}
-        onMoveShouldSetResponder={() => true}
-        // Once scrubbing, a slightly diagonal drag must not become a page scroll.
+        // The chart fills most of the screen, so touching it must still scroll the
+        // page: only a mostly sideways drag moves the replay.
+        onTouchStart={(event) => {
+          touch.current = {
+            x: event.nativeEvent.pageX,
+            y: event.nativeEvent.pageY,
+          };
+        }}
+        onMoveShouldSetResponder={(event) => {
+          const dx = Math.abs(event.nativeEvent.pageX - touch.current.x);
+          const dy = Math.abs(event.nativeEvent.pageY - touch.current.y);
+          return dx > 8 && dx > dy * 1.5;
+        }}
         onResponderTerminationRequest={() => false}
         onResponderGrant={(event) => {
           selectionHaptic();

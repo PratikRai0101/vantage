@@ -9,13 +9,14 @@ export type Channel = Readonly<{
   column: 1 | 2 | 3 | 4;
   maximum: number;
   height: number;
+  /** Faint guide lines inside the band; the range itself is in the title. */
   marks: readonly number[];
 }>;
 export const CHANNELS: readonly Channel[] = [
-  { key: "speed", title: "SPEED · KM/H", column: 1, maximum: 400, height: 132, marks: [400, 200, 0] },
-  { key: "throttle", title: "THROTTLE · %", column: 2, maximum: 100, height: 56, marks: [100, 0] },
-  { key: "brake", title: "BRAKE · ON/OFF", column: 3, maximum: 1, height: 28, marks: [] },
-  { key: "gear", title: "GEAR", column: 4, maximum: 8, height: 64, marks: [8, 4, 0] },
+  { key: "speed", title: "SPEED · 0–400 KM/H", column: 1, maximum: 400, height: 132, marks: [200] },
+  { key: "throttle", title: "THROTTLE · 0–100%", column: 2, maximum: 100, height: 56, marks: [] },
+  { key: "brake", title: "BRAKE · OFF/ON", column: 3, maximum: 1, height: 28, marks: [] },
+  { key: "gear", title: "GEAR · 0–8", column: 4, maximum: 8, height: 64, marks: [4] },
 ];
 
 /**

@@ -120,7 +120,7 @@ export function TelemetryChart({
               >
                 {[0, channel.height].map((y) => (
                   <Line
-                    key={y}
+                    key={`edge-${y}`}
                     x1={0}
                     x2={width}
                     y1={y}
@@ -129,6 +129,21 @@ export function TelemetryChart({
                     strokeWidth={0.7}
                   />
                 ))}
+                {channel.marks.map((mark) => {
+                  const y = (1 - mark / channel.maximum) * channel.height;
+                  return (
+                    <Line
+                      key={`mark-${mark}`}
+                      x1={0}
+                      x2={width}
+                      y1={y}
+                      y2={y}
+                      stroke={colors.separator}
+                      strokeWidth={0.5}
+                      strokeDasharray="2 4"
+                    />
+                  );
+                })}
                 <Path
                   d={pathsB[index]}
                   fill="none"
@@ -143,24 +158,6 @@ export function TelemetryChart({
                   strokeWidth={2}
                 />
               </Svg>
-              {channel.marks.map((mark) => (
-                <Label
-                  key={mark}
-                  mono
-                  muted
-                  size={10}
-                  style={{
-                    position: "absolute",
-                    right: 0,
-                    top: Math.min(
-                      channel.height - 13,
-                      (1 - mark / channel.maximum) * channel.height,
-                    ),
-                  }}
-                >
-                  {mark}
-                </Label>
-              ))}
             </View>
           </View>
         ))}

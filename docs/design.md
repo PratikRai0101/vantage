@@ -53,8 +53,9 @@ opened from a moment is held through the rank change until the viewer chooses
 another driver, comparison or camera. No idle
 spinning or automatic camera changes.
 
-All screens read one replay clock. Selection/camera changes preserve it; seeking
-pauses; backgrounding pauses and never silently resumes. Readouts disclose source
+All screens read one replay clock. Selection/camera changes preserve it; scrubbing
+and moment chips pause; the step buttons (moment, lap, ten seconds, red-flag skip)
+leave a playing replay playing. The display stays awake only while playing; backgrounding pauses and never silently resumes. Readouts disclose source
 age and unavailable/stationary streams. Brake is binary, not analogue pressure.
 Missing measurements never become zero. Do not invent fuel, tyre temperature,
 battery state, exact contacts/overtakes or broadcast footage.

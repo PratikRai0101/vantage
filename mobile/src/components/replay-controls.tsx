@@ -151,6 +151,105 @@ function TransportStatus() {
     </View>
   );
 }
+const stepStyle = { flex: 1, paddingHorizontal: 2 };
+function StepText({ children }: { children: string }) {
+  return (
+    <Label
+      size={13}
+      numberOfLines={1}
+      adjustsFontSizeToFit
+      style={{ fontWeight: "600" }}
+    >
+      {children}
+    </Label>
+  );
+}
+/** Steps leave a playing replay playing; only scrubbing pauses it. */
+function ReplaySteps() {
+  const { engine, state } = useReplay();
+  const { colors } = useTheme();
+  const time = useReplayClock();
+  const restart = engine.restartAfter(time);
+  const atStart = time <= 0;
+  const step = (move: () => void) => () => {
+    move();
+    selectionHaptic();
+  };
+  return (
+    <View style={{ flexDirection: "row", gap: 6, marginTop: 4 }}>
+      <Button
+        accessibilityLabel="Previous moment"
+        disabled={atStart}
+        onPress={step(() => {
+          const moment = engine.previousMoment();
+          if (moment) engine.jumpTo(moment, true);
+          else engine.skipTo(0);
+        })}
+        style={stepStyle}
+      >
+        <Icon name="previous" color={colors.text} size={18} />
+      </Button>
+      {restart === undefined ? (
+        <>
+          <Button
+            accessibilityLabel="Start of this lap, or the lap before"
+            disabled={atStart}
+            onPress={step(() => engine.skipTo(engine.previousLap() ?? 0))}
+            style={stepStyle}
+          >
+            <StepText>−Lap</StepText>
+          </Button>
+          <Button
+            accessibilityLabel="Back 10 seconds"
+            disabled={atStart}
+            onPress={step(() => engine.skipTo(engine.getTime() - 10))}
+            style={stepStyle}
+          >
+            <StepText>−10s</StepText>
+          </Button>
+          <Button
+            accessibilityLabel="Forward 10 seconds"
+            disabled={time >= engine.data.window.duration}
+            onPress={step(() => engine.skipTo(engine.getTime() + 10))}
+            style={stepStyle}
+          >
+            <StepText>+10s</StepText>
+          </Button>
+          <Button
+            accessibilityLabel="Next lap"
+            disabled={engine.nextLap(time, state.selected) === undefined}
+            onPress={step(() => {
+              const lap = engine.nextLap();
+              if (lap !== undefined) engine.skipTo(lap);
+            })}
+            style={stepStyle}
+          >
+            <StepText>+Lap</StepText>
+          </Button>
+        </>
+      ) : (
+        <Button
+          accessibilityLabel={`Red flag. Skip to the restart at ${formatClock(restart)}`}
+          onPress={step(() => engine.skipTo(restart))}
+          style={{ flex: 4, paddingHorizontal: 8 }}
+        >
+          <StepText>{`Red flag · skip to ${formatClock(restart)}`}</StepText>
+        </Button>
+      )}
+      <Button
+        accessibilityLabel="Next moment"
+        disabled={engine.nextMoment(time) === undefined}
+        onPress={step(() => {
+          const moment = engine.nextMoment();
+          if (moment) engine.jumpTo(moment, true);
+        })}
+        style={stepStyle}
+      >
+        <Icon name="next" color={colors.text} size={18} />
+      </Button>
+    </View>
+  );
+}
 export function ReplayTransport({ status = true }: { status?: boolean }) {
   const { engine, state } = useReplay();
   const { brand } = useTheme();
@@ -176,6 +275,7 @@ export function ReplayTransport({ status = true }: { status?: boolean }) {
           accessibilityLabel={`Playback speed ${state.speed} times. Change speed`}
         >{`${state.speed}×`}</Button>
       </View>
+      <ReplaySteps />
       {status ? <TransportStatus /> : null}
       <Sheet
         title="Replay speed"

@@ -36,7 +36,7 @@ export function RaceScreen() {
       height -
         insets.top -
         bottom -
-        350 -
+        398 -
         Math.max(0, fontScale - 1) * 120,
     ),
   );

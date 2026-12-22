@@ -6,7 +6,7 @@ Expo 58 + React Native 0.88 + React 19.3. Native Race / Timing / Lab UI and Thre
 
 ```sh
 npm ci          # postinstall guards a Three r180 browser-only VideoFrame check for Hermes
-npm run check   # TypeScript, ESLint, 81 pure replay/scene/format/adapter tests
+npm run check   # TypeScript, ESLint, 82 pure replay/scene/format/adapter tests
 npx expo-doctor
 npm start
 ```

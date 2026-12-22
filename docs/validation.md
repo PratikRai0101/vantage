@@ -3,7 +3,7 @@
 ## Established evidence — October 2026
 
 This is a pre-release app, not a production-performance sign-off. The current
-pure suite has 81 tests, ten of which need the locally built `race.bin`; run `cd mobile && npm run check` after changes. An XCTest
+pure suite has 82 tests, ten of which need the locally built `race.bin`; run `cd mobile && npm run check` after changes. An XCTest
 pass or an advancing HUD does not prove that native 3D frames are changing.
 
 ### iPhone 17 Pro Simulator, iOS 26.5
@@ -32,8 +32,8 @@ Checked by hand on a Release build of the full race:
 
 Known limit: cars this close overlap at miniature scale, so the counted group
 hides the rival. In the 35 battle moments the rival is folded into the selected
-car for 98% of the time from the jump to eight seconds after the event. The
-title names the pair; the scene does not.
+car for 98% of the time from the jump to eight seconds after the event. Battle
+therefore names the rival beside the selected car instead of showing a count.
 
 Not checked in this round: Android, a physical iPhone, frame pacing at 8× and
 16×, and whether the screen stays awake past the auto-lock time.

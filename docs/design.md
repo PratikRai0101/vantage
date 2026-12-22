@@ -43,6 +43,7 @@ are not implemented. Earlier simulated strategy/design studies are retired.
 - Light mode keeps the same olive miniature and material identity.
 - Labels remain screen-space readable. Selected cars keep a label and ground
   ring; overlapping projections use honest ×N groups, not invented lanes.
+  In Battle, a rival sharing the selected car's miniature is named beside it.
 
 ## Interaction and truthfulness
 

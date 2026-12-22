@@ -6,10 +6,12 @@ import { cameraFrustum, cameraGoal, constrainOrbit, overviewGoal, routeHeading, 
 import { carContactShadow, disposeTree, driverLabel, driverTether, fieldMarker, selectionRing } from './objects';
 import type { RaceRenderBackend } from './render-backend';
 import { prepareLoaderHost } from './loader-host';
-import { groupProjectedCars, nextGroupDriver, type ProjectedGroup } from './projected-groups';
+import { groupNaming, groupProjectedCars, nextGroupDriver, type ProjectedGroup } from './projected-groups';
 import { createCarFleet } from './instanced-cars';
 
 export type SceneReadyInfo = { backend: RaceRenderBackend['kind']; drawCalls: number; triangles: number };
+/** Screen points from the selected car's label to the name of a rival sharing its miniature. */
+const RIVAL_LABEL_OFFSET = 32;
 type Callbacks = { ready: (info: SceneReadyInfo) => void; error: (error: Error) => void };
 
 async function loadWorld() {
@@ -41,6 +43,8 @@ export class RaceSceneRuntime {
   private readonly groupBadges = new Map<string, THREE.Sprite>();
   private projectedGroups: ProjectedGroup[] = [];
   private previousGroupTime = -Infinity;
+  /** The Battle rival currently drawn as part of the selected car's miniature. */
+  private foldedRival: number | undefined;
   private resizePending = 0;
   private readonly ring = selectionRing('#BCD5EC');
   private readonly partnerRing = selectionRing('#8DAEBD', 1.48);
@@ -182,14 +186,17 @@ export class RaceSceneRuntime {
       this.fleet?.update();
       this.partnerRing.visible = !!second?.visible;
       for(const badge of this.groupBadges.values())badge.visible=false;
+      this.foldedRival = undefined;
       for(const group of this.projectedGroups) {
-        if(group.members.length<2)continue;
+        const naming=groupNaming(group,state.selected,partner?.number);
+        this.foldedRival??=naming.rival;
+        if(naming.count===undefined)continue;
         const key=`${group.representative}:${group.members.length}`;
         let badge=this.groupBadges.get(key);
         if(!badge){badge=driverLabel(`×${group.members.length}`);this.groupBadges.set(key,badge);this.scene.add(badge);}
         badge.visible=true;badge.userData.representative=group.representative;
         const named=group.representative===state.selected||group.representative===partner?.number;
-        badge.position.copy(this.actors.get(group.representative)!.position).addScaledVector(screenUp,(named?24:17)*unitsPerPoint).addScaledVector(screenRight,(named?42:0)*unitsPerPoint);
+        badge.position.copy(this.actors.get(group.representative)!.position).addScaledVector(screenUp,(named?24:17)*unitsPerPoint).addScaledVector(screenRight,(naming.rival!==undefined?RIVAL_LABEL_OFFSET+30:named?42:0)*unitsPerPoint);
         badge.scale.set(13*unitsPerPoint*Number(badge.userData.labelAspect),13*unitsPerPoint,1);
       }
       for (const [number, marker] of this.markers) {
@@ -202,14 +209,16 @@ export class RaceSceneRuntime {
         marker.material.color.set(this.engine.data.drivers.find(d => d.number === number)?.color ?? '#c0d5df');
       }
       for (const [number, label] of this.labels) {
-        const actor = this.actors.get(number)!;
+        // A rival sharing the selected car's miniature is named beside it, on the same stem.
+        const folded = number === this.foldedRival, actor = this.actors.get(folded ? state.selected : number)!;
         label.visible = actor.visible && (number === state.selected || number === partner?.number);
-        const tether = this.tethers.get(number)!; tether.visible = label.visible;
+        const tether = this.tethers.get(number)!; tether.visible = label.visible && !folded;
         if (!label.visible) continue;
         const labelHeight = state.camera === 'overview' ? 14 : 16;
-        label.position.copy(actor.position).addScaledVector(screenUp, 24 * unitsPerPoint);
+        label.position.copy(actor.position).addScaledVector(screenUp, 24 * unitsPerPoint).addScaledVector(screenRight, (folded ? RIVAL_LABEL_OFFSET : 0) * unitsPerPoint);
         label.scale.set(labelHeight * unitsPerPoint * Number(label.userData.labelAspect), labelHeight * unitsPerPoint, 1);
         label.material.opacity = number === state.selected ? 1 : .8;
+        if (folded) continue;
         const points = tether.geometry.getAttribute('position');
         const from = actor.position.clone().addScaledVector(screenUp, 7 * unitsPerPoint);
         const to = actor.position.clone().addScaledVector(screenUp, (24-labelHeight/2) * unitsPerPoint);
@@ -238,6 +247,10 @@ export class RaceSceneRuntime {
     this.camera.zoom = bounds.zoom; this.camera.updateProjectionMatrix(); this.invalidate();
   }
   selectAt(x: number, y: number) {
+    if (this.foldedRival !== undefined) {
+      const p = this.labels.get(this.foldedRival)!.position.clone().project(this.camera);
+      if (Math.abs((p.x+1)*this.width/2-x)<=16 && Math.abs((1-p.y)*this.height/2-y)<=22) { this.engine.selectDriver(this.foldedRival); return; }
+    }
     for(const badge of this.groupBadges.values()) {
       if(!badge.visible)continue;
       const p=badge.position.clone().project(this.camera);

@@ -24,6 +24,12 @@ export function nextGroupDriver(group:ProjectedGroup,selected:number):number {
   const index=group.members.indexOf(selected);
   return index<0?group.representative:group.members[(index+1)%group.members.length];
 }
+/** Battle names its rival even when the two cars overlap and share one miniature.
+ * `count` is the group's ×N badge, dropped when the two names already account for everyone. */
+export function groupNaming(group:ProjectedGroup,selected:number,partner?:number):{rival?:number;count?:number} {
+  const rival=partner!==undefined&&partner!==selected&&group.members.includes(selected)&&group.members.includes(partner)?partner:undefined;
+  return {rival,count:group.members.length>(rival===undefined?1:2)?group.members.length:undefined};
+}
 export function groupProjectedCars(cars:readonly ProjectedCar[],selected:number,partner?:number,previous:readonly ProjectedGroup[]=[]):ProjectedGroup[] {
   const parent=cars.map((_,i)=>i);
   const root=(n:number):number=>{while(parent[n]!==n){parent[n]=parent[parent[n]];n=parent[n];}return n;};

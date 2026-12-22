@@ -1,14 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
-import { distanceAt, lapTrace, parseRaceFile, startLinePhase, timeAtDistance, type Driver } from '../src/replay/index';
+import { distanceAt, lapTrace, startLinePhase, timeAtDistance, type Driver } from '../src/replay/index';
 import { replayData as clip } from '../src/state/fixture';
+import { race, skip } from './race-file';
 
-// The packed race is not redistributed with the repository; build it with pipeline/README.md.
-const file = new URL('../assets/replay/race.bin', import.meta.url);
-const skip = existsSync(file) ? false : 'assets/replay/race.bin has not been built';
-const load = () => { const bytes = readFileSync(file); return parseRaceFile(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer); };
-const race = skip ? clip : load();
 const line = startLinePhase(race)!;
 const lapOf = (d: Driver, n: number) => d.laps.find(lap => lap.number === n);
 

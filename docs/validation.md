@@ -3,7 +3,7 @@
 ## Established evidence — October 2026
 
 This is a pre-release app, not a production-performance sign-off. The current
-pure suite has 69 tests; run `cd mobile && npm run check` after changes. An XCTest
+pure suite has 81 tests, ten of which need the locally built `race.bin`; run `cd mobile && npm run check` after changes. An XCTest
 pass or an advancing HUD does not prove that native 3D frames are changing.
 
 ### iPhone 17 Pro Simulator, iOS 26.5

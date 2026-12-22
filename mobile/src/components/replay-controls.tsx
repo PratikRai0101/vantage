@@ -182,7 +182,7 @@ export function ReplayTransport({ status = true }: { status?: boolean }) {
         visible={speedOpen}
         close={() => setSpeedOpen(false)}
       >
-        {[0.25, 0.5, 1, 2, 4].map((speed) => (
+        {[0.25, 0.5, 1, 2, 4, 8, 16].map((speed) => (
           <Button
             key={speed}
             selected={state.speed === speed}

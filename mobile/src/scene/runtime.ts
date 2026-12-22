@@ -171,7 +171,8 @@ export class RaceSceneRuntime {
       const screenUp = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 1);
       const screenRight = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0);
       const poses = [...this.actors].filter(([,actor])=>actor.visible).map(([number,actor])=>({number,position:[actor.position.x,actor.position.y,actor.position.z] as const,heading:actor.rotation.y}));
-      this.projectedGroups = groupProjectedCars(poses,state.selected,partner?.number,Math.abs(time-this.previousGroupTime)<.5?this.projectedGroups:[]);
+      // Fast playback covers more race per frame; only a real jump forgets the grouping.
+      this.projectedGroups = groupProjectedCars(poses,state.selected,partner?.number,Math.abs(time-this.previousGroupTime)<(state.playing?.5*Math.max(1,state.speed):.5)?this.projectedGroups:[]);
       this.previousGroupTime = time;
       const representatives = new Set(this.projectedGroups.map(g=>g.representative));
       for(const [number,actor] of this.actors) {

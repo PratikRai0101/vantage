@@ -125,6 +125,9 @@ No store submission. The local APK is debug-key signed — not a Play Store arti
 cd mobile
 npm ci
 npm run check          # typecheck + lint + tests
+# The whole race is not in Git (rights not cleared). Build it once before bundling:
+python3 pipeline/scripts/fetch_race.py --session 9496
+python3 pipeline/scripts/build_race.py --session 9496 --start 2024-04-07T05:03:00Z --end 2024-04-07T07:00:00Z
 npm start              # Metro dev server
 npm run build:android  # local release APK (debug key, not Play Store signing)
 npm run build:ios      # simulator .app, not a physical-iPhone build

@@ -49,3 +49,6 @@ example
 
 # Raw full-race API responses (large; refetch with pipeline/scripts/fetch_race.py)
 /pipeline/cache/
+
+# Packed full race: OpenF1 data not cleared for redistribution (build with pipeline/scripts/build_race.py)
+/assets/replay/race.bin

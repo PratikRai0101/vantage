@@ -4,12 +4,11 @@
 
 The native app bundles the 2024 Japanese Grand Prix OpenF1 session **9496**,
 05:55–05:57 UTC: twenty metadata streams, seventeen eligible moving streams and
-three stationary streams. It also bundles the whole race of the same session as `mobile/assets/replay/race.bin`
-(05:03–07:00 UTC, 20 drivers, about 8 MB), built by
-`mobile/pipeline/scripts/{fetch_race,build_race}.py`; its raw OpenF1 cache stays
-out of Git. The race file is in its own commit so it can be dropped if
-redistribution is not cleared — the repository is public and OpenF1 access is not a
-redistribution licence. It makes no runtime API calls. Exact original queries,
+three stationary streams. A local build also bundles the whole race of the same
+session as `mobile/assets/replay/race.bin` (05:03–07:00 UTC, 20 drivers, about
+8 MB), built by `mobile/pipeline/scripts/{fetch_race,build_race}.py`. Neither that
+file nor its raw OpenF1 cache is in Git: the repository is public and OpenF1 access
+is not a redistribution licence. It makes no runtime API calls. Exact original queries,
 fetch timestamps, rank-history provenance and registration evidence are retained
 in [`mobile/pipeline/data/SOURCES.md`](../mobile/pipeline/data/SOURCES.md) and its data files.
 

@@ -67,6 +67,10 @@ python3 mobile/pipeline/scripts/fetch_race.py --session 9496
 python3 mobile/pipeline/scripts/build_race.py --session 9496 --start 2024-04-07T05:03:00Z --end 2024-04-07T07:00:00Z
 ```
 
+The output is ignored by Git because redistribution is not cleared, but the app
+bundles it: Metro cannot build a fresh clone until this file exists. Without it
+`npm run check` still runs and reports the whole-race tests as skipped.
+
 The binary layout is documented at the top of `build_race.py` and parsed by
 `src/replay/binary.ts`. Race control flags, pit stops and cars that stopped moving
 are carried as recorded events, not inferred from the miniature.

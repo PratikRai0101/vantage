@@ -5,6 +5,7 @@ export { asOf, upperBound, routeAt, lapAt, lapReached, lastCompletedLap, snapsho
 export { ReplayEngine } from './engine';
 export { closestBattle, battlePartner, freshInterval, inPit, suspended, INTERVAL_FRESH_SECONDS, type Battle } from './battles';
 export { pitStops } from './strategy';
+export { raceStory, lapsAt, timeAtLaps, positionOn, nearestLine, type RaceStory, type StoryLine, type StoryPoint } from './story';
 export { deriveMoments, MAX_MOMENTS, type Moment, type MomentKind } from './moments';
 export { sessionFacts, type SessionFacts } from './facts';
 export { startLinePhase, lapTrace, distanceAt, timeAtDistance, type LapTrace } from './laps';

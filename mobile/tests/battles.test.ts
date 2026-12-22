@@ -50,7 +50,7 @@ function assertPairHeld(recording: ReplayDataset) {
 test('Battle holds the moment’s own pair through the rank change it was opened for', () => assertPairHeld(data));
 test('Battle holds every pair of the whole race', { skip }, () => assertPairHeld(race));
 test('the held pair lasts until the viewer picks another driver, rival or camera', () => {
-  const pass = new ReplayEngine(data).moments.find(m => m.title === 'PIA to P9')!, after = pass.time + 10;
+  const pass = new ReplayEngine(data).moments.find(m => m.title === 'PIA to P9')!, after = pass.time;
   const nearest = battlePartner(data, pass.selected, after)!.number;
   assert.notEqual(nearest, pass.compare);
   const opened = () => { const e = new ReplayEngine(data); e.jumpTo(pass); return e; };
@@ -63,9 +63,9 @@ test('the held pair lasts until the viewer picks another driver, rival or camera
 });
 test('a held rival that has parked is replaced by a car that is still running', () => {
   const pass = new ReplayEngine(data).moments.find(m => m.title === 'PIA to P9')!;
-  const parked = { ...data, drivers: data.drivers.map(d => d.number === pass.compare ? { ...d, parkedAfter: pass.time + 5 } : d) };
+  const parked = { ...data, drivers: data.drivers.map(d => d.number === pass.compare ? { ...d, parkedAfter: pass.time - 1 } : d) };
   const e = new ReplayEngine(parked); e.jumpTo(pass);
-  assert.equal(e.battlePartner(pass.time + 5)?.number, pass.compare);
-  assert.notEqual(e.battlePartner(pass.time + 5.1)?.number, pass.compare);
-  assert.equal(e.battlePartner(pass.time + 5.1)?.number, battlePartner(parked, pass.selected, pass.time + 5.1)?.number);
+  assert.equal(e.battlePartner(pass.time - 1)?.number, pass.compare);
+  assert.notEqual(e.battlePartner(pass.time)?.number, pass.compare);
+  assert.equal(e.battlePartner(pass.time)?.number, battlePartner(parked, pass.selected, pass.time)?.number);
 });

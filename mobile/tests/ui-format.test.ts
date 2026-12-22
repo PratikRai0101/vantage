@@ -6,7 +6,9 @@ import {
   brakeText,
   lapTime,
   numberText,
+  stopsText,
   teamColor,
+  tyreText,
 } from "../src/components/replay-format";
 
 test("lap formatting rounds before splitting minutes and seconds", () => {
@@ -25,6 +27,17 @@ test("missing measurements never become zero or a brake-off assertion", () => {
   assert.equal(brakeText(1), "On");
   assert.equal(ageText(null), "No source sample");
   assert.equal(ageText(4.29), "4.3s old");
+});
+test("tyres and stops say new, unknown and none differently", () => {
+  assert.equal(tyreText("HARD", 0), "HARD NEW");
+  assert.equal(tyreText("HARD", 1), "HARD 1 LAP");
+  assert.equal(tyreText("SOFT", 12), "SOFT 12 LAPS");
+  assert.equal(tyreText("SOFT", null), "SOFT");
+  assert.equal(tyreText(null, 4), "—");
+  assert.equal(stopsText(null), null);
+  assert.equal(stopsText(0), "NO STOPS");
+  assert.equal(stopsText(1), "1 STOP");
+  assert.equal(stopsText(2), "2 STOPS");
 });
 test("team colors accept only valid recorded hex values", () => {
   assert.equal(teamColor("FF8700", "#FFFFFF"), "#FF8700");

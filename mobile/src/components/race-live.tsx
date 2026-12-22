@@ -2,9 +2,15 @@ import React from "react";
 import { View } from "react-native";
 import { useReplay, useReplayClock } from "@/state/ReplayProvider";
 import { useTheme } from "@/theme/ThemeContext";
-import { formatGap, lastCompletedLap } from "@/replay";
+import { formatGap, inPit, lastCompletedLap, pitStops } from "@/replay";
 import { Label, MetricRow, ui } from "@/components/race-ui";
-import { ageText, lapTime, numberText, teamColor } from "@/components/replay-format";
+import {
+  ageText,
+  lapTime,
+  numberText,
+  teamColor,
+  tyreText,
+} from "@/components/replay-format";
 
 /**
  * Live readouts are deliberately the only parts of the Race screen subscribed to
@@ -81,12 +87,14 @@ export function SceneReadout() {
 }
 
 export function LiveDriver() {
-  const { engine, state } = useReplay();
+  const { engine, state, data } = useReplay();
   const time = useReplayClock();
   const { colors } = useTheme();
   const selected = engine.driverSnapshot(state.selected, time);
   const driver = selected?.driver;
   const completed = driver ? lastCompletedLap(driver, time) : null;
+  const stops = driver ? pitStops(data, driver, time) : null;
+  const lastStop = stops?.at(-1);
   return (
     <>
       <View
@@ -140,9 +148,24 @@ export function LiveDriver() {
         }
       />
       <MetricRow
-        title="Current lap / compound"
-        value={`${selected?.lap?.number ?? "—"} / ${selected?.stint?.compound ?? "—"}`}
+        title="Current lap"
+        value={`${selected?.lap?.number ?? "—"}`}
       />
+      <MetricRow
+        title="Tyres"
+        value={tyreText(selected?.stint?.compound, selected?.tyreLaps ?? null)}
+      />
+      {driver && stops ? (
+        <MetricRow
+          title="Pit stops"
+          value={inPit(driver, time) ? "In the pit lane" : String(stops.length)}
+          secondary={
+            lastStop
+              ? `Last ${(lastStop[1] - lastStop[0]).toFixed(1)}s in the pit lane`
+              : undefined
+          }
+        />
+      ) : null}
       <MetricRow
         title="Last completed lap"
         value={lapTime(completed?.duration)}

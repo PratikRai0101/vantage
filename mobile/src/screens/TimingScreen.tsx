@@ -3,12 +3,25 @@ import { Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { useReplay, useReplayClock } from "@/state/ReplayProvider";
 import { useTheme } from "@/theme/ThemeContext";
-import { formatClock, formatGap, lastCompletedLap, type DriverSnapshot } from "@/replay";
+import {
+  formatClock,
+  formatGap,
+  inPit,
+  lastCompletedLap,
+  pitStops,
+  type DriverSnapshot,
+} from "@/replay";
 import { Button, Label, Screen, ui } from "@/components/race-ui";
 import { Header } from "@/components/header";
 import { selectionHaptic } from "@/components/haptics";
 import { ReplayTransport } from "@/components/replay-controls";
-import { ageText, lapTime, teamColor } from "@/components/replay-format";
+import {
+  ageText,
+  lapTime,
+  stopsText,
+  teamColor,
+  tyreText,
+} from "@/components/replay-format";
 
 type RowProps = {
   number: number;
@@ -21,8 +34,9 @@ type RowProps = {
   selected: boolean;
   gapLabel: string;
   gapAge: string;
-  lastLap: string;
-  tyreLap: string;
+  laps: string;
+  tyres: string;
+  pitting: boolean;
   onSelect: (number: number) => void;
 };
 
@@ -34,7 +48,7 @@ const TimingRow = memo(function TimingRow(row: RowProps) {
       disabled={!row.available}
       accessibilityRole="button"
       accessibilityState={{ disabled: !row.available, selected: row.selected }}
-      accessibilityLabel={`Position ${row.position ?? "unknown"}, ${row.name}, ${row.gapLabel}${row.available ? ". View on Race" : ". Stationary stream, unavailable for selection"}`}
+      accessibilityLabel={`Position ${row.position ?? "unknown"}, ${row.name}, ${row.gapLabel}, ${row.pitting ? "in the pit lane, " : ""}tyres ${row.tyres}${row.available ? ". View on Race" : ". Stationary stream, unavailable for selection"}`}
       onPress={() => row.onSelect(row.number)}
       style={{
         paddingVertical: 10,
@@ -67,9 +81,18 @@ const TimingRow = memo(function TimingRow(row: RowProps) {
           >
             {row.code}
           </Label>
-          <Label muted size={11}>
-            {row.status}
-          </Label>
+          {row.pitting ? (
+            <Label
+              size={11}
+              style={{ color: brand.primary, fontWeight: "600" }}
+            >
+              In the pit lane
+            </Label>
+          ) : (
+            <Label muted size={11}>
+              {row.status}
+            </Label>
+          )}
         </View>
         <View style={{ alignItems: "flex-end", flexShrink: 1 }}>
           <Label mono size={17}>
@@ -87,10 +110,10 @@ const TimingRow = memo(function TimingRow(row: RowProps) {
         ]}
       >
         <Label mono muted size={11}>
-          LAST {row.lastLap}
+          {row.laps}
         </Label>
         <Label mono muted size={11}>
-          {row.tyreLap}
+          {row.tyres}
         </Label>
       </View>
     </Pressable>
@@ -109,7 +132,7 @@ function intervalLabel({ gap, position }: DriverSnapshot): string {
 
 /** The only part of Timing that follows the display clock. */
 function TimingRows({ interval }: { interval: boolean }) {
-  const { engine, state } = useReplay();
+  const { engine, state, data } = useReplay();
   const time = useReplayClock();
   const select = useCallback(
     (number: number) => {
@@ -122,6 +145,12 @@ function TimingRows({ interval }: { interval: boolean }) {
   // Core owns recorded rank ordering. Never derive rank from scene coordinates.
   return engine.standings(time).map((item) => {
     const { driver, gap } = item;
+    const pitting = inPit(driver, time);
+    // The row already says it is stopping; a count would be one behind.
+    const stops = pitting
+      ? null
+      : stopsText(pitStops(data, driver, time)?.length ?? null);
+    const tyres = tyreText(item.stint?.compound, item.tyreLaps);
     return (
       <TimingRow
         key={driver.number}
@@ -141,8 +170,9 @@ function TimingRows({ interval }: { interval: boolean }) {
         selected={driver.number === state.selected}
         gapLabel={interval ? intervalLabel(item) : formatGap(gap, item.position)}
         gapAge={gap ? ageText(time - gap[0]) : "No gap event"}
-        lastLap={lapTime(lastCompletedLap(driver, time)?.duration)}
-        tyreLap={`${item.stint?.compound ?? "—"} · LAP ${item.lap?.number ?? "—"}`}
+        laps={`LAP ${item.lap?.number ?? "—"} · LAST ${lapTime(lastCompletedLap(driver, time)?.duration)}`}
+        tyres={stops ? `${tyres} · ${stops}` : tyres}
+        pitting={pitting}
         onSelect={select}
       />
     );
@@ -187,7 +217,9 @@ export function TimingScreen() {
         <Label muted size={13}>
           Ranks and intervals are sparse recorded events, not inferred from the
           miniature. Their source ages can differ from telemetry. Last lap means
-          the most recent lap completed before this cursor.
+          the most recent lap completed before this cursor. Tyre laps include any
+          the set had when it was fitted; waiting in the pit lane under a red flag
+          is not counted as a stop.
         </Label>
         {facts.unavailable.length ? (
           <Label muted size={11}>

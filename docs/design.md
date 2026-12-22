@@ -48,7 +48,9 @@ are not implemented. Earlier simulated strategy/design studies are retired.
 
 Camera targets ease with a bounded, interruptible response; reduced motion snaps
 instead of flying. Follow retains track context and a stable studio azimuth;
-Battle frames the actual selected pair, without manufacturing proximity. No idle
+Battle frames the actual selected pair, without manufacturing proximity. A pair
+opened from a moment is held through the rank change until the viewer chooses
+another driver, comparison or camera. No idle
 spinning or automatic camera changes.
 
 All screens read one replay clock. Selection/camera changes preserve it; seeking

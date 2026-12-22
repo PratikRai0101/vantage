@@ -15,7 +15,7 @@ export function RaceTitle() {
   const { engine, state, facts } = useReplay();
   const time = useReplayClock();
   const driver = engine.driverSnapshot(state.selected, time)?.driver;
-  const battle = engine.battlePartner(time, state.selected);
+  const battle = engine.battlePartner(time, state.selected, state.rival);
   const raceLap = engine
     .standings(time)
     .find((row) => row.position === 1 && row.driver.available)?.lap?.number;

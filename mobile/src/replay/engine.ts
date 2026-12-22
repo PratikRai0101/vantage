@@ -38,7 +38,7 @@ export class ReplayEngine {
     const battle = closestBattle(data, 0);
     const selected = battle?.chaser ?? eligible[0];
     const compare = battle?.ahead ?? eligible.find(d => d.number !== selected.number)!;
-    this.state = Object.freeze({ time: 0, playing: false, speed: 1, selected: selected.number, compare: compare.number, camera: 'overview' });
+    this.state = Object.freeze({ time: 0, playing: false, speed: 1, selected: selected.number, compare: compare.number, camera: 'overview', rival: null });
   }
   // Bound callbacks can be passed directly to useSyncExternalStore.
   subscribe = (listener: () => void): (() => void) => {
@@ -81,12 +81,12 @@ export class ReplayEngine {
   jumpTo(moment: Moment): void {
     if (!this.eligible(moment.selected) || !this.eligible(moment.compare) || moment.selected === moment.compare) return;
     this.time = Math.min(this.data.window.duration, Math.max(0, moment.seek));
-    this.publish({ playing: false, selected: moment.selected, compare: moment.compare, camera: moment.camera });
+    this.publish({ playing: false, selected: moment.selected, compare: moment.compare, camera: moment.camera, rival: moment.camera === 'battle' ? moment.compare : null });
   }
   /** Frame a pair that is fighting now. Unlike a seek, this leaves the clock running. */
   focusBattle(battle: Battle): void {
     if (!this.eligible(battle.chaser.number) || !this.eligible(battle.ahead.number)) return;
-    this.publish({ selected: battle.chaser.number, compare: battle.ahead.number, camera: 'battle' });
+    this.publish({ selected: battle.chaser.number, compare: battle.ahead.number, camera: 'battle', rival: battle.ahead.number });
   }
   nextMoment(time = this.time): Moment | undefined { return this.moments.find(moment => moment.seek > time + .05); }
   setSpeed(speed: number): void {
@@ -95,16 +95,16 @@ export class ReplayEngine {
   }
   private eligible(number: number): boolean { return this.data.drivers.some(d => d.number === number && d.available); }
   selectDriver(number: number): void {
-    if (!this.eligible(number)) return;
+    if (!this.eligible(number) || number === this.state.selected) return;
     const compare = this.state.compare === number
       ? this.data.drivers.find(d => d.available && d.number !== number)!.number : this.state.compare;
-    this.publish({ selected: number, compare });
+    this.publish({ selected: number, compare, rival: null });
   }
   setCompare(number: number): void {
-    if (number !== this.state.selected && this.eligible(number)) this.publish({ compare: number });
+    if (number !== this.state.selected && this.eligible(number)) this.publish({ compare: number, rival: null });
   }
   setCamera(camera: CameraMode): void {
-    if (camera === 'overview' || camera === 'follow' || camera === 'battle') this.publish({ camera });
+    if (camera === 'overview' || camera === 'follow' || camera === 'battle') this.publish({ camera, rival: null });
   }
   step(deltaSeconds: number): void {
     if (!this.state.playing || !Number.isFinite(deltaSeconds) || deltaSeconds <= 0) return;
@@ -123,7 +123,10 @@ export class ReplayEngine {
   standings(time = this.time) { return sampleStandings(this.data, time); }
   // React/compiler callers must pass selection explicitly: engine identity and
   // paused time alone do not capture a mutable selected-driver dependency.
-  battlePartner(time = this.time, selected = this.state.selected): Driver | undefined {
+  /** The rival of an opened moment while it is still running, otherwise the closest recorded neighbour. */
+  battlePartner(time = this.time, selected = this.state.selected, rival = selected === this.state.selected ? this.state.rival : null): Driver | undefined {
+    const held = rival === null || rival === selected ? undefined : this.data.drivers.find(d => d.number === rival && d.available);
+    if (held && time <= (held.parkedAfter ?? Infinity)) return held;
     return battlePartner(this.data, selected, time);
   }
   closestBattle(time = this.time): Battle | null { return closestBattle(this.data, time); }

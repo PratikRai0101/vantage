@@ -36,7 +36,11 @@ export type ReplayDataset = Readonly<{
 }>;
 export type TrackData = Readonly<{ model: string; coordinates: string; points: readonly (readonly [number, number, number])[]; lengths: readonly number[]; length: number; source: string }>;
 export type CameraMode = 'overview' | 'follow' | 'battle';
-export type ReplayState = Readonly<{ time: number; playing: boolean; speed: number; selected: number; compare: number; camera: CameraMode }>;
+export type ReplayState = Readonly<{
+  time: number; playing: boolean; speed: number; selected: number; compare: number; camera: CameraMode;
+  /** The rival a moment was opened for. Battle frames it instead of the nearest car; null follows the nearest. */
+  rival: number | null;
+}>;
 export type RoutePosition = Readonly<{ phase: number; sampleTime: number; held: boolean }>;
 export type DriverSnapshot = Readonly<{
   driver: Driver; time: number; route: RoutePosition | null; sampleTime: number | null;

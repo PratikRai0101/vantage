@@ -141,7 +141,7 @@ export class RaceSceneRuntime {
         shadow.position.copy(actor.position); shadow.position.y -= .012; shadow.rotation.z = actor.rotation.y;
       }
       const selected = this.actors.get(state.selected);
-      const partner = state.camera === 'battle' ? this.engine.battlePartner(time, state.selected) : undefined;
+      const partner = state.camera === 'battle' ? this.engine.battlePartner(time, state.selected, state.rival) : undefined;
       const second = partner ? this.actors.get(partner.number) : undefined;
       this.ring.visible = !!selected?.visible;
       if (selected) { this.ring.position.copy(selected.position); this.ring.position.y += .04; }

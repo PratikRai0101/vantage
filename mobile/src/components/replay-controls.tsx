@@ -141,7 +141,7 @@ function TransportStatus() {
     ? cursorDate.toISOString().slice(11, 19)
     : "—";
   return (
-    <View style={[ui.row, { gap: 8, flexWrap: "wrap" }]}>
+    <View style={[ui.row, { gap: 8, flexWrap: "wrap", marginTop: 8 }]}>
       <Label mono size={11} muted>
         {utc} UTC
       </Label>

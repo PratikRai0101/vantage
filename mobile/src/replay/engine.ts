@@ -1,13 +1,15 @@
 import type { CameraMode, Driver, ReplayDataset, ReplayState, RoutePosition } from './models';
 import { routeAt, snapshotDriver, standings as sampleStandings } from './sampling';
 import { battlePartner, closestBattle, type Battle } from './battles';
-import { deriveMoments, type Moment } from './moments';
+import { deriveMoments, LEAD_IN_SECONDS, type Moment } from './moments';
 
 /**
  * React display-clock cadence in accepted frame time. The native scene never uses this.
  * Readouts show whole seconds; see docs/architecture.md for the measured React commit cost.
  */
 export const CLOCK_PUBLISH_SECONDS = 1;
+/** While playing, "previous" soon after a mark goes to the one before it, not back to the same mark. */
+const PREVIOUS_GRACE_SECONDS = 3;
 
 /**
  * Caller owns the animation loop. No timers, React, native imports or foreground auto-resume.
@@ -77,18 +79,47 @@ export class ReplayEngine {
     this.time = Math.min(this.data.window.duration, Math.max(0, t));
     this.publish({ playing: false });
   }
+  /** A transport step. Unlike scrubbing, it leaves a playing replay playing. */
+  skipTo(t: number): void {
+    if (!Number.isFinite(t)) return;
+    this.time = Math.min(this.data.window.duration, Math.max(0, t));
+    this.publish();
+  }
   /** One publish: a moment is a cursor, a pair and the camera that shows it. */
-  jumpTo(moment: Moment): void {
+  jumpTo(moment: Moment, keepPlaying = false): void {
     if (!this.eligible(moment.selected) || !this.eligible(moment.compare) || moment.selected === moment.compare) return;
     this.time = Math.min(this.data.window.duration, Math.max(0, moment.seek));
-    this.publish({ playing: false, selected: moment.selected, compare: moment.compare, camera: moment.camera, rival: moment.camera === 'battle' ? moment.compare : null });
+    this.publish({ playing: keepPlaying && this.state.playing, selected: moment.selected, compare: moment.compare, camera: moment.camera, rival: moment.camera === 'battle' ? moment.compare : null });
   }
   /** Frame a pair that is fighting now. Unlike a seek, this leaves the clock running. */
   focusBattle(battle: Battle): void {
     if (!this.eligible(battle.chaser.number) || !this.eligible(battle.ahead.number)) return;
     this.publish({ selected: battle.chaser.number, compare: battle.ahead.number, camera: 'battle', rival: battle.ahead.number });
   }
+  private before(time: number): number { return time - (this.state.playing ? PREVIOUS_GRACE_SECONDS : .05); }
   nextMoment(time = this.time): Moment | undefined { return this.moments.find(moment => moment.seek > time + .05); }
+  previousMoment(time = this.time): Moment | undefined { return this.moments.findLast(moment => moment.seek < this.before(time)); }
+  /** Recorded lap starts of the selected driver. Lap numbers are not chronological around a red flag, so compare times. */
+  nextLap(time = this.time, selected = this.state.selected): number | undefined {
+    const starts = this.lapStarts(selected).filter(start => start > time + .05);
+    return starts.length ? Math.min(...starts) : undefined;
+  }
+  previousLap(time = this.time, selected = this.state.selected): number | undefined {
+    const starts = this.lapStarts(selected).filter(start => start < this.before(time));
+    return starts.length ? Math.max(...starts) : undefined;
+  }
+  private lapStarts(selected: number): number[] {
+    const driver = this.data.drivers.find(d => d.number === selected);
+    // Timing can record another lap start for a car that has already parked.
+    const last = Math.min(this.data.window.duration, driver?.parkedAfter ?? Infinity);
+    return driver?.laps.flatMap(lap => lap.start !== null && lap.start >= 0 && lap.start <= last ? lap.start : []) ?? [];
+  }
+  /** Where a red-flag stoppage can be skipped to: just before its recorded restart. */
+  restartAfter(time = this.time): number | undefined {
+    const end = this.data.suspensions?.find(([start, stop]) => time >= start && time < stop - LEAD_IN_SECONDS)?.[1];
+    // A stoppage that runs to the end of the recording has no restart to show.
+    return end === undefined || end >= this.data.window.duration ? undefined : end - LEAD_IN_SECONDS;
+  }
   setSpeed(speed: number): void {
     if (!Number.isFinite(speed) || speed <= 0) return;
     this.publish({ speed });

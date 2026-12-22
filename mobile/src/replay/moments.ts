@@ -11,7 +11,7 @@ export type Moment = Readonly<{
 }>;
 type Scored = Moment & { score: number };
 
-const LEAD_IN_SECONDS = 4;
+export const LEAD_IN_SECONDS = 4;
 const CLOSE_SECONDS = .3;
 /** One fight produces many close samples; keep only its closest within this span. */
 const BATTLE_SPAN_SECONDS = 90;

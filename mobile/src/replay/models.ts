@@ -45,5 +45,7 @@ export type RoutePosition = Readonly<{ phase: number; sampleTime: number; held: 
 export type DriverSnapshot = Readonly<{
   driver: Driver; time: number; route: RoutePosition | null; sampleTime: number | null;
   speed: number | null; throttle: number | null; brake: 0 | 1 | null; gear: number | null; rpm: number | null;
-  position: number | null; gap: IntervalEvent | null; lap: Lap | null; stint: Stint | null; age: number | null; usable: boolean;
+  position: number | null; gap: IntervalEvent | null; lap: Lap | null; stint: Stint | null;
+  /** Laps completed on the current set, counting any it had when fitted. */
+  tyreLaps: number | null; age: number | null; usable: boolean;
 }>;

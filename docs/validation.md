@@ -19,6 +19,25 @@ Default FFmpeg best-effort decoding previously produced a 4.8-second frozen tail
 The showcase preserves PTS with `-fflags +igndts` and checks the encoded miniature,
 not just the clock or the recording's nominal frame rate.
 
+### iPhone 17 Pro Simulator, iOS 26.2 — 22 December 2026
+
+Checked by hand on a Release build of the full race:
+
+- "NOR to P4" keeps the NOR / HAM pair and framing from 55:51 to 56:00, through
+  the recorded rank change.
+- Moment, lap and ten-second steps land on the expected times. The red-flag
+  skip goes from 1:35 to 32:37 and leaves playback running.
+- 8× and 16× advance the replay clock at a measured 7.7× and 15.6×.
+- The step row fits on Race, Timing and Lab.
+
+Known limit: cars this close overlap at miniature scale, so the counted group
+hides the rival. In the 35 battle moments the rival is folded into the selected
+car for 98% of the time from the jump to eight seconds after the event. The
+title names the pair; the scene does not.
+
+Not checked in this round: Android, a physical iPhone, frame pacing at 8× and
+16×, and whether the screen stays awake past the auto-lock time.
+
 ### Samsung Note20 5G, SM-N981U1, Android 13
 
 Retained physical-device evidence and raw measurements are in

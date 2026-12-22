@@ -18,6 +18,22 @@ export function lapTime(duration: number | null | undefined): string {
   const ms = Math.round(duration * 1000);
   return `${Math.floor(ms / 60000)}:${((ms % 60000) / 1000).toFixed(3).padStart(6, "0")}`;
 }
+/** Compound and laps on the set; either half may be missing from the recording. */
+export function tyreText(
+  compound: string | null | undefined,
+  laps: number | null,
+): string {
+  if (!compound) return "—";
+  if (laps === null) return compound;
+  return laps === 0
+    ? `${compound} NEW`
+    : `${compound} ${laps} LAP${laps === 1 ? "" : "S"}`;
+}
+/** Null means the recording has no pit data, so nothing is claimed. */
+export function stopsText(stops: number | null): string | null {
+  if (stops === null) return null;
+  return stops === 0 ? "NO STOPS" : `${stops} STOP${stops === 1 ? "" : "S"}`;
+}
 export function brakeText(value: DriverSnapshot["brake"]): string {
   return value === 1 ? "On" : value === 0 ? "Off" : "—";
 }

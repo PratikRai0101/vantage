@@ -3,7 +3,7 @@
 ## Established evidence — October 2026
 
 This is a pre-release app, not a production-performance sign-off. The current
-pure suite has 82 tests, ten of which need the locally built `race.bin`; run `cd mobile && npm run check` after changes. An XCTest
+pure suite has 95 tests, 18 of which need the locally built `race.bin`; run `cd mobile && npm run check` after changes. An XCTest
 pass or an advancing HUD does not prove that native 3D frames are changing.
 
 ### iPhone 17 Pro Simulator, iOS 26.5
@@ -35,7 +35,14 @@ hides the rival. In the 35 battle moments the rival is folded into the selected
 car for 98% of the time from the jump to eight seconds after the event. Battle
 therefore names the rival beside the selected car instead of showing a count.
 
-Not checked in this round: Android, a physical iPhone, frame pacing at 8× and
+- Timing shows tyre laps, stops and "In the pit lane" at 55:35, during a recorded
+  stop, and the clip shows no stop count.
+- Story: a tap on the top line at lap 40 selects VER and moves to 1:34:27; sideways
+  drags scrub, vertical drags scroll, and the clip has no Story button. Checked in
+  light and dark. Lab's drags still behave after moving to the shared handler.
+- Battle names HAM beside NOR while they share a miniature; checked paused only.
+
+Not checked in this round: VoiceOver on the Story chart, Android, a physical iPhone, frame pacing at 8× and
 16×, and whether the screen stays awake past the auto-lock time.
 
 ### Samsung Note20 5G, SM-N981U1, Android 13

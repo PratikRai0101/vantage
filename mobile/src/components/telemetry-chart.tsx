@@ -4,9 +4,9 @@ import Svg, { Line, Path } from "react-native-svg";
 import type { Driver } from "@/replay";
 import { useTheme } from "@/theme/ThemeContext";
 import { Label, ui } from "./race-ui";
-import { selectionHaptic } from "./haptics";
 import { traceColors } from "./trace-colors";
 import { CHANNELS, tracePath } from "./trace-path";
+import { useSidewaysTouch } from "./use-sideways-touch";
 
 /** One driver's recorded span and how its times fall on the shared axis. */
 export type TraceSource = Readonly<{
@@ -73,7 +73,7 @@ export function TelemetryChart({
     if (measured.current > 0)
       onScrub(Math.max(0, Math.min(1, x / measured.current)));
   };
-  const touch = useRef({ x: 0, y: 0, scrubbing: false });
+  const touch = useSidewaysTouch(scrub);
   return (
     <View style={{ gap: 12 }}>
       <View style={[ui.row, { justifyContent: "flex-start", gap: 16 }]}>
@@ -96,29 +96,7 @@ export function TelemetryChart({
           measured.current = event.nativeEvent.layout.width;
           setWidth(event.nativeEvent.layout.width);
         }}
-        // The chart fills most of the screen, so touching it must still scroll the
-        // page. Hold the touch until it moves: sideways scrubs, anything else is
-        // handed back to the scroll view.
-        onStartShouldSetResponder={() => true}
-        onResponderGrant={(event) => {
-          touch.current = {
-            x: event.nativeEvent.pageX,
-            y: event.nativeEvent.pageY,
-            scrubbing: false,
-          };
-        }}
-        onResponderTerminationRequest={() => !touch.current.scrubbing}
-        onResponderMove={(event) => {
-          const { pageX, pageY, locationX } = event.nativeEvent;
-          if (!touch.current.scrubbing) {
-            const dx = Math.abs(pageX - touch.current.x);
-            const dy = Math.abs(pageY - touch.current.y);
-            if (dx < 6 || dx < dy * 1.5) return;
-            touch.current.scrubbing = true;
-            selectionHaptic();
-          }
-          scrub(locationX);
-        }}
+        {...touch}
         style={{ gap: 10 }}
       >
         {CHANNELS.map((channel, index) => (

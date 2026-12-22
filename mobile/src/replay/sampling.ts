@@ -30,6 +30,15 @@ export function lapAt(driver: Driver, time: number): Lap | null {
   for (const lap of driver.laps) if (lap.start !== null && lap.start <= time && (latest === null || lap.start > latest.start!)) latest = lap;
   return latest;
 }
+/**
+ * The furthest lap a driver has started. Unlike `lapAt`, it cannot step back when timing
+ * stamps an old lap at a red-flag restart, so it is the one to look a stint up by.
+ */
+export function lapReached(driver: Driver, time: number): number | null {
+  let reached: number | null = null;
+  for (const lap of driver.laps) if (lap.number !== null && lap.start !== null && lap.start <= time && lap.number > (reached ?? -1)) reached = lap.number;
+  return reached;
+}
 export function lastCompletedLap(driver: Driver, time: number): Lap | null {
   if (!Number.isFinite(time)) return null;
   let latest: Lap | null = null, end = -Infinity;
@@ -46,10 +55,10 @@ function valid(v: number | null, min: number, max: number): number | null {
 export function snapshot(driver: Driver, time: number): DriverSnapshot {
   const sample = asOf(driver.telemetry, time), age = sample ? time - sample[0] : null;
   const usable = !!(driver.available && sample && age !== null && age <= 2);
-  const lap = lapAt(driver, time);
+  const lap = lapAt(driver, time), reached = lapReached(driver, time);
   let stint: DriverSnapshot['stint'] = null;
-  if (lap?.number != null) for (const s of driver.stints) {
-    if (s.lapStart !== null && s.lapEnd !== null && s.lapStart <= lap.number && s.lapEnd >= lap.number && (!stint || (s.number ?? -1) > (stint.number ?? -1))) stint = s;
+  if (reached !== null) for (const s of driver.stints) {
+    if (s.lapStart !== null && s.lapEnd !== null && s.lapStart <= reached && s.lapEnd >= reached && (!stint || (s.number ?? -1) > (stint.number ?? -1))) stint = s;
   }
   return {
     driver, time, route: driver.available ? routeAt(driver.route, time) : null,
@@ -59,6 +68,7 @@ export function snapshot(driver: Driver, time: number): DriverSnapshot {
     brake: usable && (sample![3] === 0 || sample![3] === 1) ? sample![3] : null,
     gear: usable ? valid(sample![4], 0, 8) : null, rpm: usable ? valid(sample![5], 0, 20000) : null,
     position: asOf(driver.positions, time)?.[1] ?? null, gap: asOf(driver.intervals, time), lap, stint,
+    tyreLaps: reached !== null && stint && stint.tyreAgeAtStart !== null ? stint.tyreAgeAtStart + reached - stint.lapStart! : null,
   };
 }
 export function snapshotDriver(data: ReplayDataset, driverNumber: number, time: number): DriverSnapshot | undefined {

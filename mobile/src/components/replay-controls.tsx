@@ -1,85 +1,13 @@
-import React, { useEffect, useRef, useState } from "react";
-import {
-  AccessibilityInfo,
-  Modal,
-  Pressable,
-  ScrollView,
-  View,
-} from "react-native";
-import * as Haptics from "expo-haptics";
+import React, { useRef, useState } from "react";
+import { Pressable, View } from "react-native";
 import { useReplay, useReplayClock } from "@/state/ReplayProvider";
 import { useTheme } from "@/theme/ThemeContext";
-import { formatClock, type Driver } from "@/replay";
+import { formatClock, routeAt, type Driver } from "@/replay";
 import { Button, Icon, Label, Rule, ui } from "./race-ui";
+import { selectionHaptic } from "./haptics";
+import { MomentTicks } from "./moments";
+import { Sheet } from "./sheet";
 
-export function selectionHaptic() {
-  void Haptics.selectionAsync().catch(() => {});
-}
-function Sheet({
-  title,
-  visible,
-  close,
-  children,
-}: {
-  title: string;
-  visible: boolean;
-  close: () => void;
-  children: React.ReactNode;
-}) {
-  const { colors } = useTheme();
-  const [reducedMotion, setReducedMotion] = useState(true);
-  useEffect(() => {
-    let active = true;
-    void AccessibilityInfo.isReduceMotionEnabled()
-      .then((value) => {
-        if (active) setReducedMotion(value);
-      })
-      .catch(() => {});
-    const subscription = AccessibilityInfo.addEventListener(
-      "reduceMotionChanged",
-      setReducedMotion,
-    );
-    return () => {
-      active = false;
-      subscription.remove();
-    };
-  }, []);
-  return (
-    <Modal
-      visible={visible}
-      animationType={reducedMotion ? "none" : "slide"}
-      presentationStyle="pageSheet"
-      onRequestClose={close}
-    >
-      <View
-        style={{ flex: 1, backgroundColor: colors.background, paddingTop: 24 }}
-      >
-        <View
-          style={[
-            ui.row,
-            { paddingHorizontal: 20, paddingBottom: 16, gap: 12 },
-          ]}
-        >
-          <Label
-            accessibilityRole="header"
-            size={22}
-            style={{ flex: 1, fontWeight: "600" }}
-          >
-            {title}
-          </Label>
-          <Button onPress={close} accessibilityLabel="Close">
-            <Icon name="close" color={colors.text} />
-          </Button>
-        </View>
-        <ScrollView
-          contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 60 }}
-        >
-          {children}
-        </ScrollView>
-      </View>
-    </Modal>
-  );
-}
 /**
  * A plain rail with an elapsed fill and a distinct thumb. The native Expo slider
  * rendered its maximum track as the accent colour, so at 00:00 the rail looked
@@ -144,6 +72,7 @@ function Scrubber({
       onResponderMove={(event) => seek(event.nativeEvent.locationX)}
       style={{ height: 44, justifyContent: "center" }}
     >
+      <MomentTicks width={trackWidth} />
       <View
         style={{
           height: 4,
@@ -203,22 +132,125 @@ function TransportClock() {
 function TransportStatus() {
   const { data, state } = useReplay();
   const time = useReplayClock();
+  // Cars the map can place now; parked or unrecorded cars are not counted.
+  const placed = data.drivers.filter(
+    (d) => d.available && routeAt(d.route, time) !== null,
+  ).length;
   const cursorDate = new Date(Date.parse(data.window.start) + time * 1000);
   const utc = Number.isFinite(cursorDate.getTime())
     ? cursorDate.toISOString().slice(11, 19)
     : "—";
   return (
-    <View style={[ui.row, { gap: 8, flexWrap: "wrap" }]}>
+    <View style={[ui.row, { gap: 8, flexWrap: "wrap", marginTop: 8 }]}>
       <Label mono size={11} muted>
         {utc} UTC
       </Label>
       <Label mono size={11} muted>
-        17 moving · {state.playing ? "PLAYING" : "PAUSED"}
+        {placed} on the map · {state.playing ? "PLAYING" : "PAUSED"}
       </Label>
     </View>
   );
 }
-export function ReplayTransport() {
+const stepStyle = { flex: 1, paddingHorizontal: 2 };
+function StepText({ children }: { children: string }) {
+  return (
+    <Label
+      size={13}
+      numberOfLines={1}
+      adjustsFontSizeToFit
+      style={{ fontWeight: "600" }}
+    >
+      {children}
+    </Label>
+  );
+}
+/** Steps leave a playing replay playing; only scrubbing pauses it. */
+function ReplaySteps() {
+  const { engine, state } = useReplay();
+  const { colors } = useTheme();
+  const time = useReplayClock();
+  const restart = engine.restartAfter(time);
+  const atStart = time <= 0;
+  const step = (move: () => void) => () => {
+    move();
+    selectionHaptic();
+  };
+  return (
+    <View style={{ flexDirection: "row", gap: 6, marginTop: 4 }}>
+      <Button
+        accessibilityLabel="Previous moment"
+        disabled={atStart}
+        onPress={step(() => {
+          const moment = engine.previousMoment();
+          if (moment) engine.jumpTo(moment, true);
+          else engine.skipTo(0);
+        })}
+        style={stepStyle}
+      >
+        <Icon name="previous" color={colors.text} size={18} />
+      </Button>
+      {restart === undefined ? (
+        <>
+          <Button
+            accessibilityLabel="Start of this lap, or the lap before"
+            disabled={atStart}
+            onPress={step(() => engine.skipTo(engine.previousLap() ?? 0))}
+            style={stepStyle}
+          >
+            <StepText>−Lap</StepText>
+          </Button>
+          <Button
+            accessibilityLabel="Back 10 seconds"
+            disabled={atStart}
+            onPress={step(() => engine.skipTo(engine.getTime() - 10))}
+            style={stepStyle}
+          >
+            <StepText>−10s</StepText>
+          </Button>
+          <Button
+            accessibilityLabel="Forward 10 seconds"
+            disabled={time >= engine.data.window.duration}
+            onPress={step(() => engine.skipTo(engine.getTime() + 10))}
+            style={stepStyle}
+          >
+            <StepText>+10s</StepText>
+          </Button>
+          <Button
+            accessibilityLabel="Next lap"
+            disabled={engine.nextLap(time, state.selected) === undefined}
+            onPress={step(() => {
+              const lap = engine.nextLap();
+              if (lap !== undefined) engine.skipTo(lap);
+            })}
+            style={stepStyle}
+          >
+            <StepText>+Lap</StepText>
+          </Button>
+        </>
+      ) : (
+        <Button
+          accessibilityLabel={`Red flag. Skip to the restart at ${formatClock(restart)}`}
+          onPress={step(() => engine.skipTo(restart))}
+          style={{ flex: 4, paddingHorizontal: 8 }}
+        >
+          <StepText>{`Red flag · skip to ${formatClock(restart)}`}</StepText>
+        </Button>
+      )}
+      <Button
+        accessibilityLabel="Next moment"
+        disabled={engine.nextMoment(time) === undefined}
+        onPress={step(() => {
+          const moment = engine.nextMoment();
+          if (moment) engine.jumpTo(moment, true);
+        })}
+        style={stepStyle}
+      >
+        <Icon name="next" color={colors.text} size={18} />
+      </Button>
+    </View>
+  );
+}
+export function ReplayTransport({ status = true }: { status?: boolean }) {
   const { engine, state } = useReplay();
   const { brand } = useTheme();
   const [speedOpen, setSpeedOpen] = useState(false);
@@ -243,13 +275,14 @@ export function ReplayTransport() {
           accessibilityLabel={`Playback speed ${state.speed} times. Change speed`}
         >{`${state.speed}×`}</Button>
       </View>
-      <TransportStatus />
+      <ReplaySteps />
+      {status ? <TransportStatus /> : null}
       <Sheet
         title="Replay speed"
         visible={speedOpen}
         close={() => setSpeedOpen(false)}
       >
-        {[0.25, 0.5, 1, 2, 4].map((speed) => (
+        {[0.25, 0.5, 1, 2, 4, 8, 16].map((speed) => (
           <Button
             key={speed}
             selected={state.speed === speed}
@@ -265,7 +298,7 @@ export function ReplayTransport() {
   );
 }
 export function DriverChooser({ compare = false }: { compare?: boolean }) {
-  const { data, state, engine } = useReplay();
+  const { data, state, engine, facts } = useReplay();
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
   const current = data.drivers.find(
@@ -311,8 +344,8 @@ export function DriverChooser({ compare = false }: { compare?: boolean }) {
         close={() => setOpen(false)}
       >
         <Label muted size={13} style={{ marginBottom: 16 }}>
-          20 recorded streams · 17 eligible for movement. Stationary streams are
-          not retirement classifications.
+          {facts.total} recorded streams · {facts.moving} eligible for movement.
+          Stationary streams are not retirement classifications.
         </Label>
         {data.drivers.map((driver) => {
           const self = compare && driver.number === state.selected;

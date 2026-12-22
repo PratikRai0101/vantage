@@ -9,20 +9,23 @@ const raw = JSON.parse(readFileSync(new URL('../assets/replay/playback.json', im
 const rawTrack = JSON.parse(readFileSync(new URL('../assets/replay/track.json', import.meta.url), 'utf8'));
 const data = parseReplayDataset(raw);
 const track = parseTrackData(rawTrack);
+// Literal test rows are tuples; plain inference would widen them to number[].
+const rows = (...values: (readonly [number, number])[]) => values;
 const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-8, `${a} != ${b}`);
 
 test('Battle query selection is an explicit dependency at an unchanged paused cursor',()=>{
   const e=new ReplayEngine(data);e.seek(78.5);
   assert.equal(e.battlePartner(78.5,18)?.code,'HUL');
-  assert.equal(e.battlePartner(78.5,27)?.code,'TSU');
+  // Both cars of the closest recorded pair frame each other, from either side.
+  assert.equal(e.battlePartner(78.5,27)?.code,'STR');
   assert.equal(e.getTime(),78.5);
   for(const selected of data.drivers.filter(d=>d.available))assert.notEqual(e.battlePartner(78.5,selected.number)?.number,selected.number);
 });
 
 test('as-of lookup never reads future telemetry, rank or gap samples', () => {
-  assert.equal(asOf([], 1), null); assert.equal(asOf([[1, 10]], .9), null);
-  assert.deepEqual(asOf([[0, 10], [1, 20], [1, 21], [2, 30]], 1), [1, 21]);
-  assert.equal(asOf([[0, 1]], NaN), null);
+  assert.equal(asOf(rows(), 1), null); assert.equal(asOf(rows([1, 10]), .9), null);
+  assert.deepEqual(asOf(rows([0, 10], [1, 20], [1, 21], [2, 30]), 1), [1, 21]);
+  assert.equal(asOf(rows([0, 1]), NaN), null);
   for (const d of data.drivers) for (let t = 0; t <= 120; t += .37) {
     const s = snapshot(d, t);
     if (s.sampleTime !== null) assert.ok(s.sampleTime <= t);
@@ -31,14 +34,14 @@ test('as-of lookup never reads future telemetry, rank or gap samples', () => {
   }
 });
 test('route interpolation wraps both ways and never extrapolates across missing coverage', () => {
-  near(routeAt([[0, .99], [1, .01]], .5)!.phase, 0);
-  near(routeAt([[0, .01], [1, .99]], .5)!.phase, 0);
-  assert.equal(routeAt([[0, .1], [20, .8]], 10), null);
-  assert.equal(routeAt([[0, .1], [20, .8]], 1)!.held, true);
-  assert.equal(routeAt([[0, .1]], 3)!.held, true);
-  assert.equal(routeAt([[0, .1]], 3.001), null);
-  assert.equal(routeAt([[1, .1]], 0), null);
-  assert.equal(routeAt([[0, .1]], Infinity), null);
+  near(routeAt(rows([0, .99], [1, .01]), .5)!.phase, 0);
+  near(routeAt(rows([0, .01], [1, .99]), .5)!.phase, 0);
+  assert.equal(routeAt(rows([0, .1], [20, .8]), 10), null);
+  assert.equal(routeAt(rows([0, .1], [20, .8]), 1)!.held, true);
+  assert.equal(routeAt(rows([0, .1]), 3)!.held, true);
+  assert.equal(routeAt(rows([0, .1]), 3.001), null);
+  assert.equal(routeAt(rows([1, .1]), 0), null);
+  assert.equal(routeAt(rows([0, .1]), Infinity), null);
 });
 test('17 eligible moving streams and three unavailable stationary streams', () => {
   assert.equal(data.drivers.length, 20); assert.equal(data.drivers.filter(d => d.available).length, 17);
@@ -82,9 +85,9 @@ test('fixture metadata, route timestamps, geometry continuity and track remain i
   assert.equal(track.points.length, 1026); assert.equal(track.lengths.length, 1027); assert.equal(track.lengths.at(-1), track.length);
   for (const d of data.drivers) {
     if (d.available) {
-      assert.deepEqual(d.route.map(r => r[0]), d.location.map(r => r[0]));
+      assert.equal(d.route.length, d.coverage.location.count); assert.equal(d.route.at(0)![0], d.coverage.location.first); assert.equal(d.route.at(-1)![0], d.coverage.location.last);
       for (let i = 1; i < d.route.length; i++) {
-        const diff = (d.route[i][1] - d.route[i - 1][1] + 1.5) % 1 - .5;
+        const diff = (d.route.at(i)![1] - d.route.at(i - 1)![1] + 1.5) % 1 - .5;
         assert.ok(Math.abs(diff) < .025, 'Unexpected crossing/phase jump');
       }
     } else assert.deepEqual(d.route, []);
@@ -99,6 +102,7 @@ test('stale, absent and out-of-range telemetry stays unavailable; gaps hold with
   assert.equal(formatGap(null, 1), 'Leader'); assert.equal(formatGap(null, 2), '—'); assert.equal(formatGap([0, 2.5, 1], 2), '+2.500s'); assert.equal(formatGap([0, '+1 LAP', null], 20), '+1 LAP');
   assert.equal(formatTime(59.96), '01:00.0'); assert.equal(formatTime(120), '02:00.0'); assert.equal(formatTime(NaN), '—');
   assert.equal(formatClock(78.5), '01:18'); assert.equal(formatClock(120), '02:00'); assert.equal(formatClock(-1), '—');
+  assert.equal(formatClock(6905), '1:55:05'); assert.equal(formatTime(3599.96), '1:00:00.0');
 });
 test('runtime validation rejects malformed streams and track, preserving immutable source', () => {
   assert.ok(Object.isFrozen(data.drivers[0].telemetry)); assert.ok(Object.isFrozen(track.points));
@@ -149,9 +153,10 @@ test('seek clamps and pauses; NaN, infinities, negative deltas and invalid speed
 });
 test('selection and comparison remain eligible/distinct in both directions without touching clock', () => {
   const e = new ReplayEngine(data); e.seek(17.5); e.playPause();
-  const first = e.getSnapshot(); assert.equal(first.selected, 4); assert.equal(first.compare, 1);
+  const first = e.getSnapshot(); assert.equal(first.selected, 81); assert.equal(first.compare, 20);
   for (const n of [-1, 3, 23, 24, NaN, 999]) { e.selectDriver(n); e.setCompare(n); }
-  e.setCompare(4); assert.equal(e.getSnapshot(), first);
+  e.setCompare(81); assert.equal(e.getSnapshot(), first);
+  e.selectDriver(4); e.setCompare(1);
   e.selectDriver(1); assert.equal(e.getSnapshot().selected, 1); assert.notEqual(e.getSnapshot().compare, 1);
   e.setCompare(4); assert.equal(e.getSnapshot().compare, 4); e.setCompare(1); assert.equal(e.getSnapshot().compare, 4);
   assert.equal(e.getTime(), 17.5); assert.equal(e.getSnapshot().playing, true);
@@ -163,8 +168,6 @@ test('speed and cameras are independent; driver, standings and battle derive fro
   e.playPause(); e.step(.1); near(e.getTime(), 50.2);
   assert.deepEqual(e.driverSnapshot(4), snapshotDriver(data, 4, e.getTime()));
   assert.deepEqual(e.standings(), standings(data, e.getTime()));
-  const mine = e.driverSnapshot(e.getSnapshot().selected)!;
-  assert.equal(e.battlePartner()?.number, e.standings().find(s => s.driver.available && s.position === mine.position! - 1)?.driver.number);
   e.selectDriver(1); assert.equal(e.battlePartner()?.number, e.standings().find(s => s.position === 2)?.driver.number);
 });
 test('playback ticks only move the display clock; controls and end flush immediately', () => {

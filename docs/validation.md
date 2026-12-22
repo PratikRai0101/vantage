@@ -3,7 +3,7 @@
 ## Established evidence — October 2026
 
 This is a pre-release app, not a production-performance sign-off. The current
-pure suite has 41 tests; run `cd mobile && npm run check` after changes. An XCTest
+pure suite has 82 tests, ten of which need the locally built `race.bin`; run `cd mobile && npm run check` after changes. An XCTest
 pass or an advancing HUD does not prove that native 3D frames are changing.
 
 ### iPhone 17 Pro Simulator, iOS 26.5
@@ -18,6 +18,25 @@ The simulator source can have conflicting H.264 DTS/PTS after idle screens.
 Default FFmpeg best-effort decoding previously produced a 4.8-second frozen tail.
 The showcase preserves PTS with `-fflags +igndts` and checks the encoded miniature,
 not just the clock or the recording's nominal frame rate.
+
+### iPhone 17 Pro Simulator, iOS 26.2 — 22 December 2026
+
+Checked by hand on a Release build of the full race:
+
+- "NOR to P4" keeps the NOR / HAM pair and framing from 55:51 to 56:00, through
+  the recorded rank change.
+- Moment, lap and ten-second steps land on the expected times. The red-flag
+  skip goes from 1:35 to 32:37 and leaves playback running.
+- 8× and 16× advance the replay clock at a measured 7.7× and 15.6×.
+- The step row fits on Race, Timing and Lab.
+
+Known limit: cars this close overlap at miniature scale, so the counted group
+hides the rival. In the 35 battle moments the rival is folded into the selected
+car for 98% of the time from the jump to eight seconds after the event. Battle
+therefore names the rival beside the selected car instead of showing a count.
+
+Not checked in this round: Android, a physical iPhone, frame pacing at 8× and
+16×, and whether the screen stays awake past the auto-lock time.
 
 ### Samsung Note20 5G, SM-N981U1, Android 13
 
@@ -100,6 +119,20 @@ Capture scripts use device-specific coordinates/crops; do not treat them as a
 cross-device harness. Do not record private launcher/other-app footage as product
 media. Keep diagnostic outputs ignored under `mobile/build-logs/`; retain only
 curated regression evidence in `shots/`.
+
+## November 2026 sprint — iPhone 17 Pro Simulator only
+
+- Full race (`race.bin`, 20 drivers, 1:57:00) loads from the picker and from
+  `vantage://?session=race&time=3600`; switching back to the clip by deep link
+  works. Switching recordings used to abort natively (WebGPU renderer disposed
+  before scene materials); fixed and re-checked.
+- Moments strip opens on the cursor's moment; the transport counts cars the map
+  can place (17 at 1:00:00: RIC, ALB and ZHO parked).
+- Lab Time and Lap modes in light and dark; a sideways drag scrubs (1:01:32 for an
+  aimed 1:01:33; 49% for an aimed ~50%) while a vertical drag that starts on the
+  chart scrolls the page and leaves the cursor alone.
+- Not run: Android (no emulator/device available this sprint), physical iPhone,
+  VoiceOver on the new chart, sustained full-race playback pacing.
 
 ## Still required
 

@@ -5,7 +5,7 @@ import { replayData,replayTrack } from '../src/state/fixture';
 import { routeAt } from '../src/replay';
 import { routePoint,routeHeading } from '../src/scene/math';
 import { carModel,disposeTree } from '../src/scene/objects';
-import { footprintsOverlap,groupProjectedCars,nextGroupDriver,type ProjectedCar } from '../src/scene/projected-groups';
+import { footprintsOverlap,groupNaming,groupProjectedCars,nextGroupDriver,type ProjectedCar } from '../src/scene/projected-groups';
 const posesAt=(time:number):ProjectedCar[]=>replayData.drivers.filter(d=>d.available).flatMap(d=>{
   const r=routeAt(d.route,time);return r?[{number:d.number,position:routePoint(replayTrack,r.phase),heading:routeHeading(replayTrack,r.phase)}]:[];
 });
@@ -38,6 +38,13 @@ test('grouping respects bridge height, stable priority, and a small release hyst
   assert.equal(groupProjectedCars([a,edge],4).length,2);
   assert.equal(groupProjectedCars([a,edge],4,undefined,previous).length,1);
   assert.equal(groupProjectedCars([a,close],18)[0].representative,18);
+});
+test('a folded Battle rival is named, and the count only appears for cars left unnamed',()=>{
+  assert.deepEqual(groupNaming({representative:4,members:[4,44]},4,44),{rival:44,count:undefined});
+  assert.deepEqual(groupNaming({representative:4,members:[4,11,44]},4,44),{rival:44,count:3});
+  assert.deepEqual(groupNaming({representative:4,members:[4,11]},4,44),{rival:undefined,count:2},'the rival is drawn on its own');
+  assert.deepEqual(groupNaming({representative:4,members:[4,44]},4),{rival:undefined,count:2},'other cameras keep the plain count');
+  assert.deepEqual(groupNaming({representative:4,members:[4]},4,44),{rival:undefined,count:undefined});
 });
 test('grouping footprint encloses the real car asset, not an outdated guessed size',()=>{
   const car=carModel('#ff8800');car.updateMatrixWorld(true);

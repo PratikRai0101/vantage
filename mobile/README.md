@@ -6,7 +6,7 @@ Expo 58 + React Native 0.88 + React 19.3. Native Race / Timing / Lab UI and Thre
 
 ```sh
 npm ci          # postinstall guards a Three r180 browser-only VideoFrame check for Hermes
-npm run check   # TypeScript, ESLint, 41 pure replay/scene/format/adapter tests
+npm run check   # TypeScript, ESLint, 82 pure replay/scene/format/adapter tests
 npx expo-doctor
 npm start
 ```
@@ -33,7 +33,7 @@ Native folders are CNG-generated from `app.json`; do not hand-edit them. The sim
 - Bundled 120-second Japanese GP 2024 historical replay, OpenF1 session 9496, 05:55–05:57 UTC.
 - Twenty driver records, seventeen moving streams; three stationary streams remain disclosed, not labelled official retirements.
 - Whole-field, Follow and Battle cameras; native orbit/pinch/tap selection and camera reset.
-- Play/pause, seek and speed, recorded timing, selected-driver telemetry, comparative speed chart.
+- Play/pause, seek, 0.25–16× speed, steps by moment, lap or ten seconds, red-flag skip, recorded timing, selected-driver telemetry, comparative speed chart.
 - Shared replay engine/clock; latest-known telemetry, stale-data handling, causal rankings and completed-lap gating.
 - Automatic dark/light semantic UI colors, bundled IBM Plex Mono, system-native labels and tabs.
 - App backgrounding pauses replay; returning does not silently resume it. Hidden/idle scene rendering is suspended.

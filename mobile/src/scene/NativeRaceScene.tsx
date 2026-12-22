@@ -89,7 +89,7 @@ export const NativeRaceScene = React.memo(function NativeRaceScene(props: Native
     setFailed(true); setStatus(`Native 3D unavailable\n${error.message}`); latest.current.onError?.(error);
   }, []);
   const create = useCallback((backend: RaceRenderBackend) => {
-    if (!mounted.current || surfaceEpoch !== generation.current) { backend.dispose(); return; }
+    if (!mounted.current || surfaceEpoch !== generation.current) { backend.dispose(); return undefined; }
     runtime.current?.dispose(); runtime.current = null;
     setStatus('Loading native circuit…'); setFailed(false);
     const reportError = (error: Error) => {
@@ -103,7 +103,8 @@ export const NativeRaceScene = React.memo(function NativeRaceScene(props: Native
       runtime.current = value; value.resize(size.current.width, size.current.height);
       value.setReducedMotion(reduced.current); value.setActive(latest.current.active && foreground.current);
       void value.initialize();
-    } catch (error) { reportError(error instanceof Error ? error : new Error(String(error))); }
+      return () => { value.dispose(); if (runtime.current === value) runtime.current = null; };
+    } catch (error) { reportError(error instanceof Error ? error : new Error(String(error))); return undefined; }
   }, [props.engine, props.track, surfaceEpoch]);
 
   return (

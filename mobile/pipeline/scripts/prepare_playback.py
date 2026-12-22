@@ -97,6 +97,8 @@ for driver in replay['drivers']:
 calibration={'method':'Robust 2D similarity ICP; nearest centreline with temporal crossing continuity','matrix':M.tolist(),'translation':B.tolist(),'sampleCount':len(P),'fitMedianModelUnits':float(np.median(np.sqrt(errors))),'projectionMedianModelUnits':float(np.median(projection_errors)),'projectionP95ModelUnits':float(np.percentile(projection_errors,95)),'limitations':['Road and car scale enlarged for miniature legibility.','Illustrative road elevation is used instead of recorded altitude.','Lane placement, pit lane geometry and exact wheel-to-wheel moves are not represented.','Cars with stationary/zero-speed streams are not animated.']}
 replay['calibration']=calibration
 replay['provenance']['positionHistory']=json.loads((D/'position-history-provenance.json').read_text())
+# Raw GPS stays in the pipeline cache; the app draws the projected route and keeps its coverage.
+for driver in replay['drivers']:del driver['location']
 (OUT/'playback.json').write_text(json.dumps(replay,separators=(',',':'),ensure_ascii=False))
 (D/'calibration.json').write_text(json.dumps(calibration,indent=2))
 print(json.dumps(calibration,indent=2))

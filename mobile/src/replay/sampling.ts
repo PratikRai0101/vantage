@@ -1,20 +1,23 @@
-import type { Driver, DriverSnapshot, IntervalEvent, Lap, ReplayDataset, RoutePosition } from './models';
+import type { Driver, DriverSnapshot, IntervalEvent, Lap, ReplayDataset, RoutePosition, Series } from './models';
 
 type TimedRow = readonly [number, ...unknown[]];
-function upperBound<T extends TimedRow>(rows: readonly T[], time: number): number {
+const timeAt = <T extends TimedRow>(rows: Series<T>, index: number) => rows.timeAt ? rows.timeAt(index) : rows.at(index)![0];
+/** Index of the first row after `time`. */
+export function upperBound<T extends TimedRow>(rows: Series<T>, time: number): number {
   let lo = 0, hi = rows.length;
-  while (lo < hi) { const mid = (lo + hi) >>> 1; if (rows[mid][0] <= time) lo = mid + 1; else hi = mid; }
+  while (lo < hi) { const mid = (lo + hi) >>> 1; if (timeAt(rows, mid) <= time) lo = mid + 1; else hi = mid; }
   return lo;
 }
-export function asOf<T extends TimedRow>(rows: readonly T[], time: number): T | null {
+export function asOf<T extends TimedRow>(rows: Series<T>, time: number): T | null {
   if (!Number.isFinite(time)) return null;
-  const i = upperBound(rows, time); return i ? rows[i - 1] : null;
+  const i = upperBound(rows, time); return i ? rows.at(i - 1)! : null;
 }
 /** Only route geometry interpolates. Telemetry, ranks and gaps always hold as-of. */
-export function routeAt(rows: readonly (readonly [number, number, ...number[]])[], time: number, maxGap = 3): RoutePosition | null {
+export function routeAt(rows: Series<readonly [number, number, ...number[]]>, time: number, maxGap = 3): RoutePosition | null {
   if (!Number.isFinite(time) || !Number.isFinite(maxGap) || maxGap < 0) return null;
-  const a = asOf(rows, time); if (!a || time - a[0] > maxGap) return null;
-  const b = rows[upperBound(rows, time)];
+  const index = upperBound(rows, time), a = index ? rows.at(index - 1) : undefined;
+  if (!a || time - a[0] > maxGap) return null;
+  const b = rows.at(index);
   if (!b || b[0] - a[0] > maxGap) return { phase: a[1], sampleTime: a[0], held: true };
   const f = Math.max(0, Math.min(1, (time - a[0]) / (b[0] - a[0])));
   let delta = b[1] - a[1]; if (delta > .5) delta -= 1; if (delta < -.5) delta += 1;
@@ -67,13 +70,13 @@ export function standings(data: ReplayDataset, time: number): DriverSnapshot[] {
 export function formatTime(t: number): string {
   if (!Number.isFinite(t) || t < 0) return '—';
   // Round first so 59.96 never renders 00:60.0.
-  const tenths = Math.round(t * 10), minutes = Math.floor(tenths / 600);
-  return `${String(minutes).padStart(2, '0')}:${((tenths % 600) / 10).toFixed(1).padStart(4, '0')}`;
+  const tenths = Math.round(t * 10), hours = Math.floor(tenths / 36000), minutes = Math.floor(tenths / 600) % 60;
+  return `${hours ? `${hours}:` : ''}${String(minutes).padStart(2, '0')}:${((tenths % 600) / 10).toFixed(1).padStart(4, '0')}`;
 }
 /** Whole-second replay clock for the transport; the scene remains live at display rate. */
 export function formatClock(t: number): string {
   const value = formatTime(t);
-  return value === '—' ? value : value.slice(0, 5);
+  return value === '—' ? value : value.slice(0, -2);
 }
 export function formatGap(gap: IntervalEvent | null | undefined, position: number | null): string {
   if (position === 1) return 'Leader';

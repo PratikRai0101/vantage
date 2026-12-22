@@ -1,17 +1,21 @@
 import React, { useCallback, useState } from "react";
 import { Pressable, View, useWindowDimensions } from "react-native";
 import { router, useIsFocused } from "expo-router";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { initialWindowMetrics, useSafeAreaInsets } from "react-native-safe-area-context";
 import { NativeRaceScene } from "@/scene";
-import { useReplay } from "@/state/ReplayProvider";
+import { useReplay, useSessions } from "@/state/ReplayProvider";
 import { useTheme } from "@/theme/ThemeContext";
 import type { CameraMode } from "@/replay";
-import { Button, Header, Icon, Label, Rule, Screen, ui } from "@/components/race-ui";
-import { DriverChooser, ReplayTransport, selectionHaptic } from "@/components/replay-controls";
-import { LiveDriver, RaceTitle } from "@/components/race-live";
+import { Button, Icon, Label, Rule, Screen, ui } from "@/components/race-ui";
+import { Header } from "@/components/header";
+import { selectionHaptic } from "@/components/haptics";
+import { DriverChooser, ReplayTransport } from "@/components/replay-controls";
+import { LiveDriver, RaceTitle, SceneReadout } from "@/components/race-live";
+import { MomentStrip } from "@/components/moments";
 
 export function RaceScreen() {
-  const { engine, track, state } = useReplay();
+  const { engine, track, state, facts } = useReplay();
+  const { session } = useSessions();
   const { colors } = useTheme();
   const focused = useIsFocused();
   const { height, fontScale } = useWindowDimensions();
@@ -22,25 +26,29 @@ export function RaceScreen() {
   // Stable callbacks keep the memoized native surface out of parent re-renders.
   const handleReady = useCallback(() => setError(null), []);
   const handleError = useCallback((cause: Error) => setError(cause.message), []);
+  // Everything needed to watch and navigate sits above the floating tab bar.
+  // The tab bar's inset arrives after first layout; start from the window's so the scene does not jump.
+  const bottom = Math.max(insets.bottom, initialWindowMetrics?.insets.bottom ?? 0);
   const sceneHeight = Math.max(
     180,
     Math.min(
-      340,
+      420,
       height -
         insets.top -
-        insets.bottom -
-        410 -
+        bottom -
+        398 -
         Math.max(0, fontScale - 1) * 120,
     ),
   );
   return (
     <Screen>
-      <Header />
+      <Header compact />
       <RaceTitle />
       <View
         style={{ height: sceneHeight, marginHorizontal: -20, marginTop: 4 }}
       >
         <NativeRaceScene
+          key={session}
           engine={engine}
           track={track}
           active={focused}
@@ -50,6 +58,7 @@ export function RaceScreen() {
           onReady={handleReady}
           onError={handleError}
         />
+        {error ? null : <SceneReadout />}
         {error ? (
           <View
             accessibilityRole="alert"
@@ -69,10 +78,7 @@ export function RaceScreen() {
           </View>
         ) : null}
       </View>
-      <Label muted size={11} style={{ textAlign: "center", marginBottom: 8 }}>
-        Drag / pinch · ×N = grouped projections
-      </Label>
-      <View style={[ui.row, { gap: 6 }]}>
+      <View style={[ui.row, { gap: 6, marginTop: 10 }]}>
         {(
           [
             ["overview", "All cars"],
@@ -97,7 +103,19 @@ export function RaceScreen() {
           <Icon name="reset" color={colors.text} />
         </Button>
       </View>
-      <ReplayTransport />
+      <ReplayTransport status={false} />
+      <View style={{ marginTop: 8 }}>
+        <MomentStrip />
+      </View>
+      <View style={ui.section}>
+        <DriverChooser />
+        <LiveDriver />
+        <Button onPress={() => router.navigate("/lab")}>Open telemetry</Button>
+        <Label muted size={11}>
+          OpenF1 historical session {facts.sessionKey} · {facts.date}{" "}
+          {facts.windowLabel}. Sparse ranks and gaps hold their last recorded event; no live feed is claimed.
+        </Label>
+      </View>
       <Rule />
       <Pressable
         accessibilityRole="button"
@@ -116,23 +134,17 @@ export function RaceScreen() {
       </Pressable>
       {warningOpen ? (
         <Label muted size={13}>
+          Drag to orbit, pinch to zoom. ×N marks grouped projections.
           Approximate recorded GPS is projected onto a centreline. Lane
           placement, pit paths, elevation and car scale are illustrative, not
           surveyed. Overlapping projected positions share one car and a ×N count,
           not invented lanes or contact. Tap the count to switch driver; every
-          driver remains available in Timing and the picker. RIC, ALB and ZHO have stationary streams in this excerpt;
-          they are not animated or classified here as retired.
+          driver remains available in Timing and the picker.
+          {facts.unavailable.length
+            ? ` ${facts.unavailable.join(", ")} have stationary streams in this recording; they are not animated or classified here as retired.`
+            : ""}
         </Label>
       ) : null}
-      <View style={ui.section}>
-        <DriverChooser />
-        <LiveDriver />
-        <Button onPress={() => router.navigate("/lab")}>Open telemetry</Button>
-        <Label muted size={11}>
-          OpenF1 historical recording · 05:55–05:57 UTC. Sparse ranks and gaps
-          hold their last recorded event; no live feed is claimed.
-        </Label>
-      </View>
     </Screen>
   );
 }

@@ -1,27 +1,24 @@
-import { Asset } from 'expo-asset';
-import { File } from 'expo-file-system';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { readBundledAsset } from '../state/bundled-asset';
 import type { ReplayEngine, TrackData } from '../replay';
 import { cameraFrustum, cameraGoal, constrainOrbit, overviewGoal, routeHeading, routePoint, type CameraGoal } from './math';
 import { carContactShadow, disposeTree, driverLabel, driverTether, fieldMarker, selectionRing } from './objects';
 import type { RaceRenderBackend } from './render-backend';
 import { prepareLoaderHost } from './loader-host';
-import { groupProjectedCars, nextGroupDriver, type ProjectedGroup } from './projected-groups';
+import { groupNaming, groupProjectedCars, nextGroupDriver, type ProjectedGroup } from './projected-groups';
 import { createCarFleet } from './instanced-cars';
 
 export type SceneReadyInfo = { backend: RaceRenderBackend['kind']; drawCalls: number; triangles: number };
+/** Screen points from the selected car's label to the name of a rival sharing its miniature. */
+const RIVAL_LABEL_OFFSET = 32;
 type Callbacks = { ready: (info: SceneReadyInfo) => void; error: (error: Error) => void };
 
 async function loadWorld() {
   if (typeof TextDecoder === 'undefined') throw new Error('This runtime has no TextDecoder; native GLB decoding is unavailable.');
   // Metro requires a literal require to include this binary in the offline bundle.
   // eslint-disable-next-line @typescript-eslint/no-require-imports
-  const asset = Asset.fromModule(require('../../assets/models/suzuka-world.glb'));
-  await asset.downloadAsync();
-  if (!asset.localUri) throw new Error('Bundled Suzuka GLB has no local file URI.');
-  const bytes = await new File(asset.localUri).bytes();
-  const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+  const buffer = await readBundledAsset(require('../../assets/models/suzuka-world.glb'));
   // The approved GLB is embedded, untextured and extension-free. Reject replacements
   // requiring remote requests or DOM image loading before handing them to GLTFLoader.
   const view = new DataView(buffer);
@@ -46,6 +43,8 @@ export class RaceSceneRuntime {
   private readonly groupBadges = new Map<string, THREE.Sprite>();
   private projectedGroups: ProjectedGroup[] = [];
   private previousGroupTime = -Infinity;
+  /** The Battle rival currently drawn as part of the selected car's miniature. */
+  private foldedRival: number | undefined;
   private resizePending = 0;
   private readonly ring = selectionRing('#BCD5EC');
   private readonly partnerRing = selectionRing('#8DAEBD', 1.48);
@@ -138,7 +137,7 @@ export class RaceSceneRuntime {
       const cameraKey = `${state.camera}:${state.selected}`;
       if (cameraKey !== this.previousCamera) { this.manual = false; this.previousCamera = cameraKey; }
       for (const [number, actor] of this.actors) {
-        const route = this.engine.driverSnapshot(number, time)?.route;
+        const route = this.engine.route(number, time);
         actor.visible = !!route;
         const shadow = this.contactShadows.get(number)!; shadow.visible = !!route;
         if (!route) continue;
@@ -146,14 +145,14 @@ export class RaceSceneRuntime {
         shadow.position.copy(actor.position); shadow.position.y -= .012; shadow.rotation.z = actor.rotation.y;
       }
       const selected = this.actors.get(state.selected);
-      const partner = state.camera === 'battle' ? this.engine.battlePartner(time, state.selected) : undefined;
+      const partner = state.camera === 'battle' ? this.engine.battlePartner(time, state.selected, state.rival) : undefined;
       const second = partner ? this.actors.get(partner.number) : undefined;
       this.ring.visible = !!selected?.visible;
       if (selected) { this.ring.position.copy(selected.position); this.ring.position.y += .04; }
       this.partnerRing.visible = !!second?.visible;
       if (second) { this.partnerRing.position.copy(second.position); this.partnerRing.position.y += .045; }
       let moving = false;
-      const route = this.engine.driverSnapshot(state.selected, time)?.route;
+      const route = this.engine.route(state.selected, time);
       const goal = state.camera === 'overview' ? this.overviewCamera() : cameraGoal(state.camera, selected?.position.toArray(), route ? routePoint(this.track, route.phase + .001) : undefined, second?.visible ? second.position.toArray() : undefined);
       if (!this.manual) {
         const position = new THREE.Vector3().fromArray(goal.position), target = new THREE.Vector3().fromArray(goal.target);
@@ -176,7 +175,8 @@ export class RaceSceneRuntime {
       const screenUp = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 1);
       const screenRight = new THREE.Vector3().setFromMatrixColumn(this.camera.matrixWorld, 0);
       const poses = [...this.actors].filter(([,actor])=>actor.visible).map(([number,actor])=>({number,position:[actor.position.x,actor.position.y,actor.position.z] as const,heading:actor.rotation.y}));
-      this.projectedGroups = groupProjectedCars(poses,state.selected,partner?.number,Math.abs(time-this.previousGroupTime)<.5?this.projectedGroups:[]);
+      // Fast playback covers more race per frame; only a real jump forgets the grouping.
+      this.projectedGroups = groupProjectedCars(poses,state.selected,partner?.number,Math.abs(time-this.previousGroupTime)<(state.playing?.5*Math.max(1,state.speed):.5)?this.projectedGroups:[]);
       this.previousGroupTime = time;
       const representatives = new Set(this.projectedGroups.map(g=>g.representative));
       for(const [number,actor] of this.actors) {
@@ -186,14 +186,17 @@ export class RaceSceneRuntime {
       this.fleet?.update();
       this.partnerRing.visible = !!second?.visible;
       for(const badge of this.groupBadges.values())badge.visible=false;
+      this.foldedRival = undefined;
       for(const group of this.projectedGroups) {
-        if(group.members.length<2)continue;
+        const naming=groupNaming(group,state.selected,partner?.number);
+        this.foldedRival??=naming.rival;
+        if(naming.count===undefined)continue;
         const key=`${group.representative}:${group.members.length}`;
         let badge=this.groupBadges.get(key);
         if(!badge){badge=driverLabel(`×${group.members.length}`);this.groupBadges.set(key,badge);this.scene.add(badge);}
         badge.visible=true;badge.userData.representative=group.representative;
         const named=group.representative===state.selected||group.representative===partner?.number;
-        badge.position.copy(this.actors.get(group.representative)!.position).addScaledVector(screenUp,(named?24:17)*unitsPerPoint).addScaledVector(screenRight,(named?42:0)*unitsPerPoint);
+        badge.position.copy(this.actors.get(group.representative)!.position).addScaledVector(screenUp,(named?24:17)*unitsPerPoint).addScaledVector(screenRight,(naming.rival!==undefined?RIVAL_LABEL_OFFSET+30:named?42:0)*unitsPerPoint);
         badge.scale.set(13*unitsPerPoint*Number(badge.userData.labelAspect),13*unitsPerPoint,1);
       }
       for (const [number, marker] of this.markers) {
@@ -206,14 +209,16 @@ export class RaceSceneRuntime {
         marker.material.color.set(this.engine.data.drivers.find(d => d.number === number)?.color ?? '#c0d5df');
       }
       for (const [number, label] of this.labels) {
-        const actor = this.actors.get(number)!;
+        // A rival sharing the selected car's miniature is named beside it, on the same stem.
+        const folded = number === this.foldedRival, actor = this.actors.get(folded ? state.selected : number)!;
         label.visible = actor.visible && (number === state.selected || number === partner?.number);
-        const tether = this.tethers.get(number)!; tether.visible = label.visible;
+        const tether = this.tethers.get(number)!; tether.visible = label.visible && !folded;
         if (!label.visible) continue;
         const labelHeight = state.camera === 'overview' ? 14 : 16;
-        label.position.copy(actor.position).addScaledVector(screenUp, 24 * unitsPerPoint);
+        label.position.copy(actor.position).addScaledVector(screenUp, 24 * unitsPerPoint).addScaledVector(screenRight, (folded ? RIVAL_LABEL_OFFSET : 0) * unitsPerPoint);
         label.scale.set(labelHeight * unitsPerPoint * Number(label.userData.labelAspect), labelHeight * unitsPerPoint, 1);
         label.material.opacity = number === state.selected ? 1 : .8;
+        if (folded) continue;
         const points = tether.geometry.getAttribute('position');
         const from = actor.position.clone().addScaledVector(screenUp, 7 * unitsPerPoint);
         const to = actor.position.clone().addScaledVector(screenUp, (24-labelHeight/2) * unitsPerPoint);
@@ -242,6 +247,10 @@ export class RaceSceneRuntime {
     this.camera.zoom = bounds.zoom; this.camera.updateProjectionMatrix(); this.invalidate();
   }
   selectAt(x: number, y: number) {
+    if (this.foldedRival !== undefined) {
+      const p = this.labels.get(this.foldedRival)!.position.clone().project(this.camera);
+      if (Math.abs((p.x+1)*this.width/2-x)<=16 && Math.abs((1-p.y)*this.height/2-y)<=22) { this.engine.selectDriver(this.foldedRival); return; }
+    }
     for(const badge of this.groupBadges.values()) {
       if(!badge.visible)continue;
       const p=badge.position.clone().project(this.camera);

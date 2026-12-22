@@ -3,6 +3,7 @@ import { PixelRatio } from 'react-native';
 import { Canvas, type CanvasRef, type NativeCanvas } from 'react-native-webgpu';
 import * as THREE from 'three/webgpu';
 import type { RaceRenderBackend } from './render-backend';
+import { clearColorBeforeAces, SCENE_EXPOSURE } from './tone-mapping';
 import type { RaceSurfaceProps } from './RaceSurface';
 
 /** Native CAMetalLayer/Dawn surface. No WebView, GL readbacks or image fallback. */
@@ -11,6 +12,7 @@ export function RaceSurface({ onCreate, onError, ...props }: RaceSurfaceProps) {
   useEffect(() => {
     let cancelled = false, frame = 0;
     let backend: RaceRenderBackend | undefined;
+    let releaseScene: (() => void) | undefined;
     let device: GPUDevice | undefined;
     let renderer: THREE.WebGPURenderer | undefined;
     const start = async () => {
@@ -35,7 +37,7 @@ export function RaceSurface({ onCreate, onError, ...props }: RaceSurfaceProps) {
         });
         renderer.setPixelRatio(1);
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.08;
+        renderer.toneMappingExposure = SCENE_EXPOSURE;
         await renderer.init();
         if (cancelled) { renderer.dispose(); device.destroy(); return; }
         const gpuRenderer = renderer;
@@ -45,7 +47,7 @@ export function RaceSurface({ onCreate, onError, ...props }: RaceSurfaceProps) {
           kind: 'webgpu-metal',
           getSize: () => [canvas.width, canvas.height],
           setSize(width, height) { gpuRenderer.setSize(width, height, false); },
-          setBackground(color) { gpuRenderer.setClearColor(color, 1); },
+          setBackground(color) { gpuRenderer.setClearColor(clearColorBeforeAces(color), 1); },
           render(scene, camera) {
             gpuRenderer.render(scene, camera);
             context.present();
@@ -65,7 +67,7 @@ export function RaceSurface({ onCreate, onError, ...props }: RaceSurfaceProps) {
         void device.lost.then(info => {
           if (!cancelled && !closed) onError(new Error(`Metal device lost: ${info.message}`));
         });
-        onCreate(backend);
+        releaseScene = onCreate(backend);
       } catch (error) {
         backend?.dispose();
         if (!backend) { renderer?.dispose(); device?.destroy(); }
@@ -73,7 +75,11 @@ export function RaceSurface({ onCreate, onError, ...props }: RaceSurfaceProps) {
       }
     };
     void start();
-    return () => { cancelled = true; cancelAnimationFrame(frame); backend?.dispose(); };
+    return () => {
+      cancelled = true; cancelAnimationFrame(frame);
+      // Materials must go while the renderer still tracks them; three throws the other way round.
+      releaseScene?.(); backend?.dispose();
+    };
   }, [onCreate, onError]);
   return <Canvas {...props} ref={ref} />;
 }

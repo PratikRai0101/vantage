@@ -97,7 +97,8 @@ Verified on a physical Samsung Note 20 5G (Android 13, release APK) and an iPhon
 - Android 2× supersampling (sRGB target, linear then direct fallback) cuts the Note20 hard-step fraction 0.640 → 0.298. It roughly doubles measured GPU frame cost; 100s playback is 3.99% janky vs 1.72% without it, so 60fps is not claimed.
 - Follow/Battle re-captured after the framing change; the Android camera/motion gate passes on the SSAA build (359,314 / 324,496 changed pixels).
 - 110s Android SSAA camera sweep: no sustained blackout in the sampled recording (4Hz; shorter faults and ghosting are not excluded).
-- `cd mobile && npm run check` — TypeScript, ESLint and 41 pure tests pass.
+- `cd mobile && npm run check` — TypeScript, ESLint and 82 pure tests pass (ten need the locally built `race.bin` and are otherwise reported as skipped).
+- November 2026, iPhone 17 Pro Simulator only: the whole race (Full race in the session picker, loaded on demand) plays, seeks and deep-links; Lab compares speed, throttle, brake and gear by time or by lap distance, with sideways drag to scrub. Not yet run on Android or a physical device.
 
 Not yet established:
 
@@ -124,6 +125,9 @@ No store submission. The local APK is debug-key signed — not a Play Store arti
 cd mobile
 npm ci
 npm run check          # typecheck + lint + tests
+# The whole race is not in Git (rights not cleared). Build it once before bundling:
+python3 pipeline/scripts/fetch_race.py --session 9496
+python3 pipeline/scripts/build_race.py --session 9496 --start 2024-04-07T05:03:00Z --end 2024-04-07T07:00:00Z
 npm start              # Metro dev server
 npm run build:android  # local release APK (debug key, not Play Store signing)
 npm run build:ios      # simulator .app, not a physical-iPhone build

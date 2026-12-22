@@ -17,7 +17,12 @@ commercial data/trademark rights are not cleared.
 - **Race:** native olive circuit miniature first; All cars / Follow / Battle,
   orbit/pinch/select, shared transport and driver detail.
 - **Timing:** recorded order, Gap / Interval, completed laps and source age.
-- **Lab:** time-aligned comparison traces and recorded telemetry for two drivers.
+- **Lab:** speed, throttle, binary brake and gear traces for two drivers, aligned
+  by time (two-minute pages) or by distance round the same-numbered lap, with a
+  shared cursor, sideways drag to scrub and readouts at that cursor. Lap distance
+  comes from approximate GPS on the illustrative centreline; the two laps may have
+  been driven at different times. No delta trace is drawn.
+- **Sessions:** the bundled two-minute clip and the whole race (loaded on demand).
 - Three reachable global destinations. No news feed, decorative KPI cards or
   account widgets in the core spectator loop.
 
@@ -38,16 +43,20 @@ are not implemented. Earlier simulated strategy/design studies are retired.
 - Light mode keeps the same olive miniature and material identity.
 - Labels remain screen-space readable. Selected cars keep a label and ground
   ring; overlapping projections use honest ×N groups, not invented lanes.
+  In Battle, a rival sharing the selected car's miniature is named beside it.
 
 ## Interaction and truthfulness
 
 Camera targets ease with a bounded, interruptible response; reduced motion snaps
 instead of flying. Follow retains track context and a stable studio azimuth;
-Battle frames the actual selected pair, without manufacturing proximity. No idle
+Battle frames the actual selected pair, without manufacturing proximity. A pair
+opened from a moment is held through the rank change until the viewer chooses
+another driver, comparison or camera. No idle
 spinning or automatic camera changes.
 
-All screens read one replay clock. Selection/camera changes preserve it; seeking
-pauses; backgrounding pauses and never silently resumes. Readouts disclose source
+All screens read one replay clock. Selection/camera changes preserve it; scrubbing
+and moment chips pause; the step buttons (moment, lap, ten seconds, red-flag skip)
+leave a playing replay playing. The display stays awake only while playing; backgrounding pauses and never silently resumes. Readouts disclose source
 age and unavailable/stationary streams. Brake is binary, not analogue pressure.
 Missing measurements never become zero. Do not invent fuel, tyre temperature,
 battery state, exact contacts/overtakes or broadcast footage.

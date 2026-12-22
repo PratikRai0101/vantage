@@ -12,10 +12,10 @@ import { ageText, lapTime, numberText, teamColor } from "@/components/replay-for
  * playback tick cannot re-render (and stall behind) the whole view tree.
  */
 export function RaceTitle() {
-  const { engine, state } = useReplay();
+  const { engine, state, facts } = useReplay();
   const time = useReplayClock();
   const driver = engine.driverSnapshot(state.selected, time)?.driver;
-  const battle = engine.battlePartner(time, state.selected);
+  const battle = engine.battlePartner(time, state.selected, state.rival);
   const raceLap = engine
     .standings(time)
     .find((row) => row.position === 1 && row.driver.available)?.lap?.number;
@@ -31,7 +31,50 @@ export function RaceTitle() {
         {title}
       </Label>
       <Label mono muted size={13}>
-        LAP {raceLap ?? "—"} / 53
+        LAP {raceLap ?? "—"} / {facts.totalLaps ?? "—"}
+      </Label>
+    </View>
+  );
+}
+
+/** Selected-driver summary drawn over the scene, so it is never below the fold. */
+export function SceneReadout() {
+  const { engine, state } = useReplay();
+  const time = useReplayClock();
+  const { colors } = useTheme();
+  const selected = engine.driverSnapshot(state.selected, time);
+  const driver = selected?.driver;
+  return (
+    <View
+      pointerEvents="none"
+      style={{
+        position: "absolute",
+        left: 20,
+        bottom: 10,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 10,
+        paddingVertical: 6,
+        paddingHorizontal: 10,
+        borderTopRightRadius: 8,
+        borderBottomRightRadius: 8,
+        borderLeftWidth: 3,
+        borderLeftColor: teamColor(driver?.color, colors.link),
+        backgroundColor: colors.background,
+      }}
+    >
+      <Label mono size={15}>
+        P{selected?.position ?? "—"} {driver?.code ?? "—"}
+      </Label>
+      <Label mono size={15}>
+        {numberText(selected?.speed)}
+        <Label mono muted size={11}>
+          {" "}
+          km/h
+        </Label>
+      </Label>
+      <Label mono muted size={13}>
+        G{numberText(selected?.gear)}
       </Label>
     </View>
   );

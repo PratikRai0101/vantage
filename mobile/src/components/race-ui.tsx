@@ -44,13 +44,24 @@ export function Icon({
   color,
   size = 20,
 }: {
-  name: "play" | "pause" | "chevron" | "plus" | "minus" | "close" | "reset";
+  name:
+    | "play"
+    | "pause"
+    | "previous"
+    | "next"
+    | "chevron"
+    | "plus"
+    | "minus"
+    | "close"
+    | "reset";
   color: string;
   size?: number;
 }) {
   const paths = {
     play: "M8 5L20 12L8 19Z",
     pause: "M8 5V19M16 5V19",
+    previous: "M18 6L9 12L18 18ZM6 6V18",
+    next: "M6 6L15 12L6 18ZM18 6V18",
     chevron: "M6 9L12 15L18 9",
     plus: "M5 12H19M12 5V19",
     minus: "M5 12H19",
@@ -61,7 +72,11 @@ export function Icon({
     <Svg width={size} height={size} viewBox="0 0 24 24" accessible={false}>
       <Path
         d={paths[name]}
-        fill={name === "play" ? color : "none"}
+        fill={
+          name === "play" || name === "previous" || name === "next"
+            ? color
+            : "none"
+        }
         stroke={color}
         strokeWidth={2}
         strokeLinecap="round"
@@ -147,51 +162,6 @@ export function Screen({ children }: { children: React.ReactNode }) {
         {children}
       </ScrollView>
     </SafeAreaView>
-  );
-}
-export function Header({
-  title = "Suzuka",
-  subtitle = "Japanese Grand Prix",
-  compact = false,
-}: {
-  title?: string;
-  subtitle?: string;
-  compact?: boolean;
-}) {
-  const { colors } = useTheme();
-  return (
-    <View style={{ paddingBottom: compact ? 10 : 16, gap: compact ? 4 : 6 }}>
-      <View style={[ui.row, { flexWrap: "wrap", gap: 8 }]}>
-        <Label size={13} muted>
-          {subtitle}
-        </Label>
-        <View
-          style={{
-            borderWidth: StyleSheet.hairlineWidth,
-            borderColor: colors.separator,
-            paddingHorizontal: 8,
-            paddingVertical: 4,
-            borderRadius: 8,
-          }}
-        >
-          <Label size={11} mono>
-            2024 · HISTORICAL
-          </Label>
-        </View>
-      </View>
-      <Label
-        accessibilityRole="header"
-        size={compact ? 28 : 32}
-        style={{ fontWeight: "600", letterSpacing: -1 }}
-      >
-        {title}
-      </Label>
-      {compact ? null : (
-        <Label size={11} mono muted>
-          OPENF1 9496 · 7 APR · 120-SECOND EXCERPT
-        </Label>
-      )}
-    </View>
   );
 }
 export function Rule() {

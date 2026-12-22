@@ -1,20 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { distanceAt, lapTrace, parseRaceFile, startLinePhase, timeAtDistance, type Driver } from '../src/replay/index';
 import { replayData as clip } from '../src/state/fixture';
 
-const bytes = readFileSync(new URL('../assets/replay/race.bin', import.meta.url));
-const race = parseRaceFile(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer);
+// The packed race is not redistributed with the repository; build it with pipeline/README.md.
+const file = new URL('../assets/replay/race.bin', import.meta.url);
+const skip = existsSync(file) ? false : 'assets/replay/race.bin has not been built';
+const load = () => { const bytes = readFileSync(file); return parseRaceFile(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer); };
+const race = skip ? clip : load();
 const line = startLinePhase(race)!;
 const lapOf = (d: Driver, n: number) => d.laps.find(lap => lap.number === n);
 
-test('the start line is one place, agreed by both recordings', () => {
+test('the start line is one place, agreed by both recordings', { skip }, () => {
   assert.ok(line > .96 && line < .97, String(line));
   assert.ok(Math.abs(startLinePhase(clip)! - line) < .003);
   assert.equal(startLinePhase({ ...clip, drivers: clip.drivers.map(d => ({ ...d, route: [] })) }), null);
 });
-test('every ordinary racing lap runs from line to line without going backwards', () => {
+test('every ordinary racing lap runs from line to line without going backwards', { skip }, () => {
   let laps = 0;
   for (const d of race.drivers) for (const lap of d.laps) {
     if (lap.start === null || lap.duration === null || lap.duration > 130 || lap.start < 2100) continue;
@@ -27,12 +30,12 @@ test('every ordinary racing lap runs from line to line without going backwards',
   }
   assert.ok(laps > 750, String(laps));
 });
-test('distance and time are inverse, and never extrapolate past a lap', () => {
+test('distance and time are inverse, and never extrapolate past a lap', { skip }, () => {
   const ver = race.drivers.find(d => d.number === 1)!, trace = lapTrace(ver, lapOf(ver, 30), line)!;
   for (let x = .02; x < .98; x += .03) assert.ok(Math.abs(distanceAt(trace, timeAtDistance(trace, x)!)! - x) < 1e-9);
   assert.equal(distanceAt(trace, trace.start - 5), null); assert.equal(timeAtDistance(trace, 1.2), null); assert.equal(distanceAt(trace, NaN), null);
 });
-test('two drivers reach the same corner at a similar speed only when aligned by distance', () => {
+test('two drivers reach the same corner at a similar speed only when aligned by distance', { skip }, () => {
   // Alignment sanity: the slowest point of one lap is close to the other driver's slowest point.
   const slowest = (n: number) => {
     const d = race.drivers.find(x => x.number === n)!, trace = lapTrace(d, lapOf(d, 30), line)!;
@@ -45,13 +48,13 @@ test('two drivers reach the same corner at a similar speed only when aligned by 
   };
   assert.ok(Math.abs(slowest(1) - slowest(4)) < .02, `${slowest(1)} ${slowest(4)}`);
 });
-test('incomplete, unrecorded and broken laps give no trace', () => {
+test('incomplete, unrecorded and broken laps give no trace', { skip }, () => {
   const ver = race.drivers.find(d => d.number === 1)!, lap = lapOf(ver, 30)!;
   assert.equal(lapTrace(ver, null, line), null); assert.equal(lapTrace(ver, lap, null), null);
   assert.equal(lapTrace(ver, { ...lap, duration: null }, line), null); assert.equal(lapTrace(ver, { ...lap, start: null }, line), null);
   assert.equal(lapTrace({ ...ver, route: [[lap.start! + 1, line], [lap.start! + 20, (line + .2) % 1]] as const }, lap, line), null);
 });
-test('the packed race keeps the clip’s recorded values', () => {
+test('the packed race keeps the clip’s recorded values', { skip }, () => {
   assert.equal(race.drivers.length, 20); assert.equal(race.window.duration, 7020);
   assert.deepEqual(race.events!.map(e => e.title), ['Race start', 'Red flag', 'Standing restart', 'Double yellow', 'Chequered flag']);
   const parked = race.drivers.filter(d => d.parkedAfter !== undefined);

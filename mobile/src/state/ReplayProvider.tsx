@@ -1,5 +1,6 @@
 import { createContext, use, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { AppState } from 'react-native';
+import { useKeepAwake } from 'expo-keep-awake';
 import { ReplayEngine, sessionFacts } from '../replay';
 import { replayData, replayTrack } from './fixture';
 import { loadSession, SESSIONS, type SessionId } from './sessions';
@@ -7,6 +8,12 @@ const Context = createContext<ReplayEngine | null>(null);
 type SessionState = Readonly<{ session: SessionId; loading: SessionId | null; error: string | null; selectSession: (id: SessionId) => void }>;
 const SessionContext = createContext<SessionState | null>(null);
 
+function KeepAwake() { useKeepAwake(undefined,{suppressDeactivateWarnings:true}); return null; }
+/** Watching is hands-off, so the display stays on while playing and may sleep once paused. */
+function KeepAwakeWhilePlaying({engine}:{engine:ReplayEngine}) {
+  const playing=()=>engine.getSnapshot().playing;
+  return useSyncExternalStore(engine.subscribe,playing,playing)?<KeepAwake />:null;
+}
 export function ReplayProvider({children}:{children:ReactNode}) {
   const [current,setCurrent] = useState(() => ({session:'clip' as SessionId,engine:new ReplayEngine(replayData)}));
   const [loading,setLoading] = useState<SessionId|null>(null);
@@ -54,7 +61,7 @@ export function ReplayProvider({children}:{children:ReactNode}) {
     request();
     return()=>{unsubscribe();subscription.remove();cancel();engine.pause();};
   },[engine]);
-  return <SessionContext value={sessions}><Context value={engine}>{children}</Context></SessionContext>;
+  return <SessionContext value={sessions}><Context value={engine}><KeepAwakeWhilePlaying engine={engine} />{children}</Context></SessionContext>;
 }
 export function useReplay() {
   const engine=use(Context);

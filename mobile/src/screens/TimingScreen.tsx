@@ -1,4 +1,4 @@
-import React, { memo, useCallback, useState } from "react";
+import React, { memo, useCallback, useMemo, useState } from "react";
 import { Pressable, View } from "react-native";
 import { router } from "expo-router";
 import { useReplay, useReplayClock } from "@/state/ReplayProvider";
@@ -9,12 +9,14 @@ import {
   inPit,
   lastCompletedLap,
   pitStops,
+  raceStory,
   type DriverSnapshot,
 } from "@/replay";
 import { Button, Label, Screen, ui } from "@/components/race-ui";
 import { Header } from "@/components/header";
 import { selectionHaptic } from "@/components/haptics";
 import { ReplayTransport } from "@/components/replay-controls";
+import { StoryChart } from "@/components/story-chart";
 import {
   ageText,
   lapTime,
@@ -179,9 +181,14 @@ function TimingRows({ interval }: { interval: boolean }) {
   });
 }
 
+type TimingView = "gap" | "interval" | "story";
+
 export function TimingScreen() {
-  const { facts } = useReplay();
-  const [interval, setInterval] = useState(false);
+  const { facts, data } = useReplay();
+  const [chosen, setView] = useState<TimingView>("gap");
+  const story = useMemo(() => raceStory(data), [data]);
+  // Switching to a recording with no story falls back to the table.
+  const view = chosen === "story" && !story ? "gap" : chosen;
   return (
     <Screen>
       <Header title="Timing" compact />
@@ -189,15 +196,27 @@ export function TimingScreen() {
       <View style={{ marginTop: 16, gap: 8 }}>
         <View style={[ui.row, { gap: 12, flexWrap: "wrap" }]}>
           <Label size={22} style={{ fontWeight: "600" }}>
-            Recorded order
+            Order
           </Label>
           <View style={{ flexDirection: "row", gap: 6 }}>
-            <Button selected={!interval} onPress={() => setInterval(false)}>
+            <Button selected={view === "gap"} onPress={() => setView("gap")}>
               Gap
             </Button>
-            <Button selected={interval} onPress={() => setInterval(true)}>
+            <Button
+              selected={view === "interval"}
+              onPress={() => setView("interval")}
+            >
               Interval
             </Button>
+            {story ? (
+              <Button
+                selected={view === "story"}
+                onPress={() => setView("story")}
+                accessibilityLabel="Race story, positions lap by lap"
+              >
+                Story
+              </Button>
+            ) : null}
           </View>
         </View>
         <View style={ui.row}>
@@ -205,12 +224,30 @@ export function TimingScreen() {
             POS / DRIVER
           </Label>
           <Label mono size={11} muted>
-            {interval ? "TO CAR AHEAD" : "TO LEADER"}
+            {view === "story"
+              ? "POSITION BY LAP"
+              : view === "interval"
+                ? "TO CAR AHEAD"
+                : "TO LEADER"}
           </Label>
         </View>
       </View>
-      <TimingRows interval={interval} />
+      {view === "story" && story ? (
+        <View style={{ marginTop: 12 }}>
+          <StoryChart story={story} />
+        </View>
+      ) : (
+        <TimingRows interval={view === "interval"} />
+      )}
       <View style={ui.section}>
+        {view === "story" ? (
+          <Label muted size={13}>
+            Tap a line to go to that lap with that driver, or drag sideways to
+            move the replay. Rings are recorded pit stops, the shaded band is the
+            red-flag stoppage, and a line ends where the car stopped moving.
+            Positions are sampled once a lap.
+          </Label>
+        ) : null}
         <Label muted size={11}>
           {facts.total} drivers · select an eligible driver to view on Race
         </Label>

@@ -19,6 +19,8 @@ Initial state: paused at 0, speed 1, selected 4, compare 1, overview camera. Sel
 - Presentation: `formatTime(seconds)`, `formatClock(seconds)` (whole seconds for the transport), `formatGap(intervalEvent,position)`.
 - Whole race: `parseRaceFile(ArrayBuffer)` reads `race.bin` (VRP1) into the same `ReplayDataset`; rows are typed-array `Series` read with `at(i)`.
 - Laps: `startLinePhase(data)`, `lapTrace(driver, lap, line)`, `distanceAt(trace, time)`, `timeAtDistance(trace, share)` line laps up by fraction of lap travelled; `null` where the route has gaps over 3s.
+- Tyres and stops: `snapshot().tyreLaps` (looked up by `lapReached`, because timing stamps an old lap at the red-flag restart) and `pitStops(data, driver, time)`, which is `null` without pit data and leaves out the red-flag wait.
+- Story: `raceStory(data)` samples recorded positions at the end of every race lap, or returns `null` for a clip; `lapsAt`, `timeAtLaps`, `positionOn` and `nearestLine` convert between the chart and the replay.
 - Moments: recorded starts, flags, pit-aware position changes and running battles (`engine.moments`, `closestBattle`).
 - Engine: `subscribe`, `getSnapshot`, `getTime`, `playPause`, `pause`, `seek`, `skipTo`, `jumpTo`, `nextMoment`, `previousMoment`, `nextLap`, `previousLap`, `restartAfter`, `setSpeed`, `selectDriver`, `setCompare`, `setCamera`, `step`, `driverSnapshot`, `standings`, `battlePartner`.
 

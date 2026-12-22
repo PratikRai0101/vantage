@@ -29,7 +29,7 @@ export function colorDistance(a: string, b: string): number {
   return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
 }
 /** Move a team colour toward the text colour only as far as a 3:1 line needs. */
-function legible(hex: string, ground: string, text: string): string {
+export function legible(hex: string, ground: string, text: string): string {
   const from = parse(hex), to = parse(text);
   for (let step = 0; step <= 10; step++) {
     const mixed = format(from.map((v, i) => v + ((to[i] - v) * step) / 10) as unknown as Rgb);

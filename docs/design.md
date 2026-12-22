@@ -16,7 +16,9 @@ commercial data/trademark rights are not cleared.
 
 - **Race:** native olive circuit miniature first; All cars / Follow / Battle,
   orbit/pinch/select, shared transport and driver detail.
-- **Timing:** recorded order, Gap / Interval, completed laps and source age.
+- **Timing:** recorded order, Gap / Interval, completed laps, tyre age, stops, pit-lane
+  status and source age. A whole race adds **Story**: every driver's recorded position
+  lap by lap, where a tap goes to that lap with that driver.
 - **Lab:** speed, throttle, binary brake and gear traces for two drivers, aligned
   by time (two-minute pages) or by distance round the same-numbered lap, with a
   shared cursor, sideways drag to scrub and readouts at that cursor. Lap distance
@@ -58,7 +60,8 @@ All screens read one replay clock. Selection/camera changes preserve it; scrubbi
 and moment chips pause; the step buttons (moment, lap, ten seconds, red-flag skip)
 leave a playing replay playing. The display stays awake only while playing; backgrounding pauses and never silently resumes. Readouts disclose source
 age and unavailable/stationary streams. Brake is binary, not analogue pressure.
-Missing measurements never become zero. Do not invent fuel, tyre temperature,
+Missing measurements never become zero, and a recording without pit data shows no
+stop count. The red-flag wait in the pit lane is not a stop. Do not invent fuel, tyre temperature,
 battery state, exact contacts/overtakes or broadcast footage.
 
 The approved public demo is the continuous hands-on take in `Showcase/`, with
